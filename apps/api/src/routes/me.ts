@@ -1,4 +1,5 @@
 import { zValidator } from '@hono/zod-validator';
+import { eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import {
   CategoryIdParamsSchema,
@@ -7,7 +8,10 @@ import {
   ProgressKeyParamsSchema,
   ProgressQuerySchema,
   SetProgressBodySchema,
+  type MeResponse,
 } from '@pikmin/shared';
+import { createHttpDb } from '../db/client';
+import { users } from '../db/schema';
 import type { AppEnv } from '../env';
 import { requireSession } from '../middleware/session';
 
@@ -16,6 +20,17 @@ const notImplemented = { error: 'Not implemented' } as const;
 // TODO: 寫入類 API 加速率限制
 export const meRoutes = new Hono<AppEnv>()
   .use(requireSession)
+
+  // 目前登入的使用者
+  .get('/', async (c) => {
+    const db = createHttpDb(c.env.DATABASE_URL);
+    const [user] = await db
+      .select({ email: users.email, displayName: users.displayName })
+      .from(users)
+      .where(eq(users.id, c.get('userId')));
+    if (!user) return c.json({ error: 'Not signed in' }, 401);
+    return c.json(user satisfies MeResponse);
+  })
 
   // 我的進度（全部或增量），同時回傳 user_progress 與 user_unlocks 的變動
   .get('/progress', zValidator('query', ProgressQuerySchema), (c) => c.json(notImplemented, 501))

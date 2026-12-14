@@ -7,3 +7,4 @@ export * from './schemas/progress';
 export * from './schemas/ops';
 export * from './schemas/summary';
 export * from './schemas/export';
+export * from './schemas/me';

@@ -1,4 +1,4 @@
-import { CatalogSchema, type Catalog } from '@pikmin/shared';
+import { CatalogSchema, MeResponseSchema, type Catalog, type MeResponse } from '@pikmin/shared';
 
 const BASE = import.meta.env.VITE_API_BASE ?? '';
 
@@ -23,6 +23,27 @@ async function request(path: string, init?: RequestInit): Promise<Response> {
 export async function fetchCatalog(): Promise<Catalog> {
   const res = await request('/api/catalog');
   return CatalogSchema.parse(await res.json());
+}
+
+/** 目前登入的使用者；未登入回傳 null */
+export async function fetchMe(): Promise<MeResponse | null> {
+  try {
+    const res = await request('/api/me');
+    return MeResponseSchema.parse(await res.json());
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 401) return null;
+    throw e;
+  }
+}
+
+/** 整頁導向後端開始 Google 登入，完成後回到目前頁面 */
+export function login(): void {
+  const returnTo = window.location.pathname + window.location.search;
+  window.location.href = `${BASE}/api/auth/google?returnTo=${encodeURIComponent(returnTo)}`;
+}
+
+export async function logout(): Promise<void> {
+  await request('/api/auth/logout', { method: 'POST' });
 }
 
 // TODO: 進度、ops、解鎖等 API；離線操作佇列（IndexedDB）的實作方式待決定
