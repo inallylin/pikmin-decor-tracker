@@ -7,23 +7,51 @@
 | 項目 | 選定 |
 |---|---|
 | 前端 | Vue 3 + TypeScript，部署於 Cloudflare Pages |
+| UI 元件 | Naive UI（個別 import，不用自動 import 外掛） |
+| 前端狀態 | Pinia |
+| 離線佇列 | IndexedDB（`idb`） |
 | 後端 | Hono（TypeScript），部署於 Cloudflare Workers Free |
 | 資料庫 | PostgreSQL，Neon Free（新加坡區域） |
 | ORM | Drizzle（搭配 Neon serverless driver） |
 | 驗證 | Zod，schema 放在 `packages/shared`，前後端共用 |
-| 登入 | Google OAuth + httpOnly / Secure / SameSite cookie session |
+| 登入 | Google OAuth（`openid-client` v6）+ httpOnly / Secure / SameSite cookie session |
 | 套件管理 | pnpm workspace |
+| Lint | ESLint flat config（根目錄 `eslint.config.js`，全 monorepo 共用） |
 
 不使用 Fastify：Workers 不是 Node.js 環境。後端程式碼應保持可攜，日後可能搬到 Node 主機（Fly.io），避免依賴 Workers 專屬 API 到無法替換的程度。
+
+- 登入使用 `openid-client` 而非 Better Auth 等框架：只負責取得 Google 身分，`users`、`sessions` 維持本文件的設計。
+- TypeScript 固定 6.x（`pnpm-workspace.yaml` overrides）：vue-tsc 尚不支援 TypeScript 7。
+
+## 程式碼慣例
+
+- 風格依 ESLint：不加分號、單引號、無尾逗號、縮排 2。修改後執行 `pnpm lint`（可用 `pnpm lint:fix`）。
+- `apps/web/src` 一律以 `@/` 絕對路徑 import，禁止 `./`、`../`（ESLint 強制）。
+- `apps/api` 的 tsconfig 分為 `tsconfig.app.json`（Worker，無 Node 型別）與 `tsconfig.node.json`（`drizzle.config.ts`）。
+- 服務層（`apps/api/src/services`）不依賴 HTTP 框架，以錯誤類別表示失敗，由 `app.onError` 統一轉成狀態碼。
+- 寫入 IndexedDB 前一律轉成純資料（Vue reactive Proxy 無法 structured clone），集中在 `apps/web/src/lib/localdb.ts` 處理。
 
 ## 專案結構
 
 ```
 apps/web        Vue 前端
+  src/stores      Pinia store（auth、catalog、progress：同步引擎）
+  src/lib         IndexedDB 存取、樂觀更新的純函式
+  src/components  元件；src/pages 頁面
 apps/api        Hono 後端（Workers）
-packages/shared Zod schema、型別、顏色常數、完成判定函式
+  src/routes      路由（只負責驗證輸入與開交易）
+  src/services    商業邏輯（進度、解鎖）與錯誤類別
+  drizzle/        migration（由 schema 產生）
+packages/shared Zod schema、型別、顏色常數、完成判定與操作套用函式
 seed/           主資料 YAML 與 seed 腳本
 ```
+
+## 開發
+
+- 機密：`apps/api/.dev.vars`（`DATABASE_URL`、`GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET`）、`seed/.env`（`DATABASE_URL`）。修改 `.dev.vars` 後需重啟 wrangler。
+- 啟動：`pnpm dev:api`（wrangler，:8787）、`pnpm dev:web`（Vite，:5173，`/api` 轉給 wrangler）。
+- 資料庫：`pnpm db:generate`（改 schema 後產生 migration）、`pnpm db:migrate`、`pnpm seed`。
+- 檢查：`pnpm lint`、`pnpm typecheck`、`pnpm test`。
 
 ## 領域規則
 
@@ -178,14 +206,35 @@ CREATE TABLE applied_ops (
 - 每個操作帶前端產生的 UUID `opId`，伺服器以 `applied_ops` 去重，重送安全。
 - 一批操作與 `applied_ops` 寫入在同一個交易內完成。
 - 推進操作：來源減一、目標加一，同一條 UPDATE，條件為來源 > 0；影響 0 列時回 409。
+- 增減後小於 0 同樣回 409。一批中任一操作失敗則整批回滾，回應指出失敗的 `opId`；前端丟棄該筆後重送其餘操作。
+- 寫入前先將 `users.progress_rev` 加一（同時鎖住該使用者列），同一使用者的寫入因此依序執行、鎖的順序一致。
+- 數量與 `delta` 上限 99,999（`MAX_COUNT`），避免 INT 溢位。
+- 數量歸零的資料列不刪除，增量同步才能把歸零傳到其他裝置。
 - 直接設定數值使用樂觀鎖：請求帶舊值，不一致回 409。
 - 其他裝置以 `GET /api/me/progress?since=<rev>` 取增量（同時回傳 `user_progress` 與 `user_unlocks` 的變動）；前端在 `visibilitychange` 時拉取。
 - 注意：Neon 的 HTTP driver 不支援互動式交易，需要交易的路徑使用 Neon 的 WebSocket Pool（每個請求內建立與關閉）。
 
+### 前端同步（`apps/web/src/stores/progress.ts`）
+
+- 樂觀更新：畫面顯示「伺服器狀態 + 佇列中尚未確認的操作」，按下即更新。
+- 操作先寫入 IndexedDB 佇列（依使用者區分），短暫合併後批次送出；離線或重新整理不會遺失。
+- 送出失敗：網路或 5xx 以指數退避重試（2 秒至 30 秒）；401 保留佇列並提示重新登入；409 丟棄該筆並通知；400 / 422 丟棄該批並重新全量同步。
+- 增量游標只由 `GET /api/me/progress` 推進。寫入回應的 `rev` 不可當作游標，因為中間可能有其他裝置的變動。
+- 合併資料列時只接受 `rev` 不小於本機的資料，避免晚到的回應覆蓋較新的狀態。
+- 多分頁：以 Web Locks 確保同一時間只有一個分頁送出，以 BroadcastChannel 通知其他分頁重新讀取佇列與拉取。
+- 伺服器狀態快照存在 IndexedDB，離線開啟時使用；主資料與登入者資訊也有本機快取。
+- 輸入框輸入絕對值時轉成相對的增減操作送出，不使用 `PUT /api/me/progress`。
+- 完成度在前端以 shared 的判定函式即時計算；大類別達成完成條件但伺服器尚未確認時，顯示為「已解鎖（待同步）」。
+
 ## API
 
 ```
+GET  /api/auth/google?returnTo=/path  導向 Google 登入（PKCE、state、nonce 暫存於短效 cookie）
+GET  /api/auth/google/callback        登入完成：建立或更新 users、建立 session、導回前端
+POST /api/auth/logout                 登出（刪除 session）
 GET  /api/catalog                     主資料（含各小類別可用顏色），以 catalog_meta.version 作為 ETag
+GET  /api/me                          目前登入者（id、email、displayName）
+DELETE /api/me                        刪除帳號（連同所有進度）
 GET  /api/me/progress?since=rev       我的進度（全部或增量）
 GET  /api/me/summary                  完成度與解鎖狀態
 POST /api/me/ops                      批次增減與推進（冪等）
@@ -197,6 +246,13 @@ POST /api/me/import                   匯入 JSON
 ```
 
 寫入類回應包含新的 `rev`、受影響資料列，以及受影響大類別的最新完成狀態。
+
+錯誤碼：400 輸入驗證失敗、401 未登入、404 大類別不存在、409 衝突（ops 數量不足附 `opId`；直接設定時附目前值 `current`）、422 小類別沒有該顏色。
+
+登入相關：
+- 前端與 API 同源（開發時由 Vite proxy，正式環境預計由 Pages 轉送 `/api`），callback 網址為 `${WEB_ORIGIN}/api/auth/google/callback`。
+- session cookie 為 `sid`；`WEB_ORIGIN` 為 https 時改用 `__Host-sid` 並加上 Secure。session 有效 30 天。
+- 只儲存 Google 確認過（`email_verified`）的 email。
 
 ## 安全規則
 
@@ -255,6 +311,12 @@ categories:
 
 ## 待決定
 
-- Google OAuth 在 Hono 上使用的函式庫
-- 前端狀態管理與離線操作佇列（IndexedDB）的實作方式
 - 主資料完整內容（所有大類別、小類別、各自的可用顏色）
+- 正式環境的前後端網域配置（Pages 轉送 `/api` 讓前後端同源，或改用跨站 cookie 與 CORS）
+
+## 尚未實作
+
+- 寫入類 API 的速率限制
+- `GET /api/me/export`、`POST /api/me/import`、`DELETE /api/me`
+- 過期 session 與 30 天前 `applied_ops` 的定期清除（例如 Workers Cron Trigger）
+- session 使用中自動延長

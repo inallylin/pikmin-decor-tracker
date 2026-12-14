@@ -3,19 +3,19 @@
  * 日後搬到 Node（Fly.io）時由 process.env 組出同樣的物件即可。
  */
 export interface Bindings {
-  DATABASE_URL: string;
-  GOOGLE_CLIENT_ID: string;
-  GOOGLE_CLIENT_SECRET: string;
+  DATABASE_URL: string
+  GOOGLE_CLIENT_ID: string
+  GOOGLE_CLIENT_SECRET: string
   /** 前端網址，用於 CORS 與登入後導回 */
-  WEB_ORIGIN: string;
+  WEB_ORIGIN: string
 }
 
 export interface Variables {
   /** 由 requireSession 從 session 取得；絕不從請求內容讀取 user_id */
-  userId: string;
+  userId: string
 }
 
 export interface AppEnv {
-  Bindings: Bindings;
-  Variables: Variables;
+  Bindings: Bindings
+  Variables: Variables
 }

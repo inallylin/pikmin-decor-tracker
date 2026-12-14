@@ -1,5 +1,5 @@
-import { z } from 'zod';
-import { ColorCodeSchema, CountsSchema, UnlockSourceSchema } from './common';
+import { z } from 'zod'
+import { ColorCodeSchema, CountsSchema, UnlockSourceSchema } from './common'
 
 /**
  * 匯出格式以 slug 識別主資料，不依賴資料庫 id，
@@ -13,14 +13,14 @@ export const ExportFileSchema = z.object({
     CountsSchema.extend({
       category: z.string(),
       subcategory: z.string(),
-      color: ColorCodeSchema,
-    }),
+      color: ColorCodeSchema
+    })
   ),
   unlocks: z.array(
     z.object({
       category: z.string(),
-      source: UnlockSourceSchema,
-    }),
-  ),
-});
-export type ExportFile = z.infer<typeof ExportFileSchema>;
+      source: UnlockSourceSchema
+    })
+  )
+})
+export type ExportFile = z.infer<typeof ExportFileSchema>
