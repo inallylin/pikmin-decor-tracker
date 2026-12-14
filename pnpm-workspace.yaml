@@ -1,0 +1,12 @@
+packages:
+  - apps/*
+  - packages/*
+  - seed
+
+onlyBuiltDependencies:
+  - esbuild
+  - workerd
+
+# vue-tsc 尚不支援 TypeScript 7（Go 原生版），全 workspace 固定 6.x
+overrides:
+  typescript: ~6.0.3

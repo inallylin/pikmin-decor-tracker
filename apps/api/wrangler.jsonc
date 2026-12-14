@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "pikmin-decor-tracker-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  // Worker 與新加坡資料庫有距離，讓 Cloudflare 把 Worker 放在靠近資料庫的位置
+  "placement": { "mode": "smart" },
+  "vars": {
+    "WEB_ORIGIN": "http://localhost:5173"
+  }
+  // 機密（DATABASE_URL、GOOGLE_CLIENT_ID、GOOGLE_CLIENT_SECRET）：
+  //   本機放 .dev.vars，正式環境用 `wrangler secret put <NAME>`
+}

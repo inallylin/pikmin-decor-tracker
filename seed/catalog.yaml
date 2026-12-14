@@ -1,0 +1,32 @@
+# 皮克敏飾品主資料。規則見 CLAUDE.md「主資料」。
+# - 小類別省略 colors → 8 色
+# - 大類別省略 subcategories → 自動建立未命名 normal 小類別（slug: main）
+# - 小類別改 slug 時寫 renamed_from: 舊slug，保留 id 與使用者進度
+# - 不可移除既有顏色或小類別（seed 會報錯）
+
+colors: [red, yellow, blue, purple, white, pink, gray, ice]
+
+categories:
+  - slug: forest
+    name: 森林
+    subcategories:
+      - { slug: acorn, name: 橡栗 }
+      - { slug: stag-beetle, name: 鍬形蟲 }
+      - { slug: rare-acorn, name: 稀有-橡栗, role: special, base: acorn }
+      - { slug: rare-stag-beetle, name: 稀有-鍬形蟲, role: special, base: stag-beetle }
+
+  - slug: bakery
+    name: 麵包店
+    subcategories:
+      - { slug: baguette, name: 法國麵包, renamed_from: main }   # 原本是未命名的唯一小類別
+      - { slug: pastry, name: 糕點 }
+      - { slug: rare-baguette, name: 稀有-法國麵包, role: special, base: baguette }
+      # 稀有-糕點：遊戲尚未推出，推出後在此新增
+
+  - slug: sushi
+    name: 壽司餐廳
+    colors: [red, yellow, blue, purple, white, pink, gray]   # 只有一個未命名小類別，缺冰
+
+  - slug: academy
+    name: 學院
+    colors: [red, yellow, blue]                              # 只有一個未命名小類別
