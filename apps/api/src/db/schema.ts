@@ -3,21 +3,18 @@ import {
   bigint,
   boolean,
   check,
-  foreignKey,
   integer,
   pgEnum,
   pgTable,
   primaryKey,
-  serial,
   smallint,
   text,
   timestamp,
-  unique,
   uuid,
   type AnyPgColumn
 } from 'drizzle-orm/pg-core'
 
-// ---------- 主資料 ----------
+// ---------- 主資料（id 由 seed 指定，所有環境一致）----------
 
 export const pikminColors = pgTable('pikmin_colors', {
   id: smallint('id').primaryKey(),
@@ -27,39 +24,48 @@ export const pikminColors = pgTable('pikmin_colors', {
 })
 
 export const categories = pgTable('categories', {
-  id: serial('id').primaryKey(),
-  slug: text('slug').notNull().unique(),
+  id: text('id').primaryKey(),
   name: text('name').notNull(),
+  imageUrl: text('image_url'),
   sortOrder: integer('sort_order').notNull()
 })
 
-export const subcategoryRole = pgEnum('subcategory_role', ['normal', 'special'])
+export const decorTypeRole = pgEnum('decor_type_role', ['normal', 'special'])
 
-export const subcategories = pgTable(
-  'subcategories',
+export const decorTypes = pgTable(
+  'decor_types',
   {
-    id: serial('id').primaryKey(),
-    categoryId: integer('category_id')
+    id: text('id').primaryKey(),
+    categoryId: text('category_id')
       .notNull()
       .references(() => categories.id),
-    slug: text('slug').notNull(),
-    /** 大類別只有一個 normal 時可為 NULL */
+    /** category 只有一個 normal 時可為 NULL */
     name: text('name'),
-    role: subcategoryRole('role').notNull().default('normal'),
-    /** special 指向對應的一般小類別 */
-    baseSubcategoryId: integer('base_subcategory_id').references(
-      (): AnyPgColumn => subcategories.id
-    ),
+    role: decorTypeRole('role').notNull().default('normal'),
+    /** special 指向對應的 normal decorType */
+    baseDecorTypeId: text('base_decor_type_id').references((): AnyPgColumn => decorTypes.id),
+    /** category 內的順序 */
     sortOrder: integer('sort_order').notNull()
   },
-  (t) => [
-    unique('subcategories_category_id_slug_unique').on(t.categoryId, t.slug),
-    check(
-      'subcategories_base_only_for_special',
-      sql`role = 'special' OR base_subcategory_id IS NULL`
-    )
+  () => [
+    check('decor_types_base_only_for_special', sql`role = 'special' OR base_decor_type_id IS NULL`)
   ]
 )
+
+export const variants = pgTable('variants', {
+  id: text('id').primaryKey(),
+  decorTypeId: text('decor_type_id')
+    .notNull()
+    .references(() => decorTypes.id),
+  /** 短文字，不檢查 */
+  name: text('name'),
+  colorId: smallint('color_id')
+    .notNull()
+    .references(() => pikminColors.id),
+  imageUrl: text('image_url'),
+  /** decorType 內的順序 */
+  sortOrder: integer('sort_order').notNull()
+})
 
 /** 主資料版本：seed 有任何變動就加一，/api/catalog 以此作為 ETag */
 export const catalogMeta = pgTable(
@@ -70,19 +76,6 @@ export const catalogMeta = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
   },
   () => [check('catalog_meta_singleton', sql`id`)]
-)
-
-export const subcategoryColors = pgTable(
-  'subcategory_colors',
-  {
-    subcategoryId: integer('subcategory_id')
-      .notNull()
-      .references(() => subcategories.id),
-    colorId: smallint('color_id')
-      .notNull()
-      .references(() => pikminColors.id)
-  },
-  (t) => [primaryKey({ columns: [t.subcategoryId, t.colorId] })]
 )
 
 // ---------- 使用者 ----------
@@ -112,8 +105,9 @@ export const userProgress = pgTable(
     userId: uuid('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
-    subcategoryId: integer('subcategory_id').notNull(),
-    colorId: smallint('color_id').notNull(),
+    variantId: text('variant_id')
+      .notNull()
+      .references(() => variants.id),
     potCount: integer('pot_count').notNull().default(0),
     sproutCount: integer('sprout_count').notNull().default(0),
     decorCount: integer('decor_count').notNull().default(0),
@@ -121,13 +115,8 @@ export const userProgress = pgTable(
     rev: bigint('rev', { mode: 'number' }).notNull().default(0),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
   },
-  (t) => [
-    primaryKey({ columns: [t.userId, t.subcategoryId, t.colorId] }),
-    foreignKey({
-      name: 'user_progress_subcategory_color_fk',
-      columns: [t.subcategoryId, t.colorId],
-      foreignColumns: [subcategoryColors.subcategoryId, subcategoryColors.colorId]
-    }),
+  t => [
+    primaryKey({ columns: [t.userId, t.variantId] }),
     check('user_progress_pot_count_nonneg', sql`pot_count >= 0`),
     check('user_progress_sprout_count_nonneg', sql`sprout_count >= 0`),
     check('user_progress_decor_count_nonneg', sql`decor_count >= 0`)
@@ -146,7 +135,7 @@ export const userUnlocks = pgTable(
     userId: uuid('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
-    categoryId: integer('category_id')
+    categoryId: text('category_id')
       .notNull()
       .references(() => categories.id),
     source: unlockSource('source').notNull(),

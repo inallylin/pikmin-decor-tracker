@@ -1,40 +1,38 @@
 import { describe, expect, it } from 'vitest'
 import {
   decorLookupFrom,
-  hasSingleNormalSubcategory,
+  hasSingleNormalDecorType,
   isCategoryComplete,
-  isSubcategoryComplete
+  isDecorTypeComplete
 } from './completion'
-import type { SubcategoryShape } from './completion'
+import type { DecorTypeShape } from './completion'
 
-const acorn: SubcategoryShape = { id: 1, role: 'normal', colors: ['red', 'blue'] }
-const beetle: SubcategoryShape = { id: 2, role: 'normal', colors: ['red'] }
-const rareAcorn: SubcategoryShape = { id: 3, role: 'special', colors: ['red'] }
-const forest = { subcategories: [acorn, beetle, rareAcorn] }
+// 雨天式：同一個 decorType 內多個同色 variant
+const rainy: DecorTypeShape = { role: 'normal', variants: [{ id: 'rainy-a' }, { id: 'rainy-b' }] }
+const battery: DecorTypeShape = { role: 'normal', variants: [{ id: 'battery-1' }] }
+const rare: DecorTypeShape = { role: 'special', variants: [{ id: 'rare-1' }] }
+const category = { decorTypes: [rainy, battery, rare] }
 
 describe('completion', () => {
-  it('小類別需要每個可用顏色至少一個裝飾', () => {
-    const partial = decorLookupFrom([{ subcategoryId: 1, color: 'red', decor: 2 }])
-    expect(isSubcategoryComplete(acorn, partial)).toBe(false)
-
-    const full = decorLookupFrom([
-      { subcategoryId: 1, color: 'red', decor: 1 },
-      { subcategoryId: 1, color: 'blue', decor: 1 }
-    ])
-    expect(isSubcategoryComplete(acorn, full)).toBe(true)
+  it('decorType 需要每個 variant 至少一個裝飾', () => {
+    expect(isDecorTypeComplete(rainy, decorLookupFrom([{ variantId: 'rainy-a', decor: 2 }]))).toBe(false)
+    expect(isDecorTypeComplete(rainy, decorLookupFrom([
+      { variantId: 'rainy-a', decor: 1 },
+      { variantId: 'rainy-b', decor: 1 }
+    ]))).toBe(true)
   })
 
-  it('大類別只看 normal 小類別，special 不影響', () => {
+  it('category 只看 normal decorType，special 不影響', () => {
     const lookup = decorLookupFrom([
-      { subcategoryId: 1, color: 'red', decor: 1 },
-      { subcategoryId: 1, color: 'blue', decor: 1 },
-      { subcategoryId: 2, color: 'red', decor: 1 }
+      { variantId: 'rainy-a', decor: 1 },
+      { variantId: 'rainy-b', decor: 1 },
+      { variantId: 'battery-1', decor: 1 }
     ])
-    expect(isCategoryComplete(forest, lookup)).toBe(true)
+    expect(isCategoryComplete(category, lookup)).toBe(true)
   })
 
   it('special 不列入單一 normal 判斷', () => {
-    expect(hasSingleNormalSubcategory(forest)).toBe(false)
-    expect(hasSingleNormalSubcategory({ subcategories: [acorn, rareAcorn] })).toBe(true)
+    expect(hasSingleNormalDecorType(category)).toBe(false)
+    expect(hasSingleNormalDecorType({ decorTypes: [rainy, rare] })).toBe(true)
   })
 })

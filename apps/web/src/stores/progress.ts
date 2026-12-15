@@ -2,12 +2,12 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import {
   isCategoryComplete,
-  isSubcategoryComplete,
+  isDecorTypeComplete as isDecorTypeCompleteWith,
   MAX_OPS_PER_BATCH,
-  normalSubcategories,
+  normalDecorTypes,
+  type AdvanceableStage,
   type CatalogCategory,
-  type CatalogSubcategory,
-  type ColorCode,
+  type CatalogDecorType,
   type Counts,
   type Op,
   type ProgressRow,
@@ -34,7 +34,6 @@ import {
 import {
   countsOfRow,
   isUnlocked,
-  keyOf,
   mergeRows,
   mergeUnlocks,
   overlay
@@ -73,7 +72,7 @@ export const useProgressStore = defineStore('progress', () => {
   const userId = ref<string | null>(null)
   /** 伺服器確認過的狀態 */
   const serverRows = ref<Record<string, ProgressRow>>({})
-  const unlocks = ref<Record<number, UnlockRow>>({})
+  const unlocks = ref<Record<string, UnlockRow>>({})
   /** 增量同步的游標，只由 GET /progress 推進（寫入回應的 rev 不能用：中間可能有其他裝置的變動） */
   const cursor = ref<number | null>(null)
   /** 尚未被伺服器確認的操作，IndexedDB 為準 */
@@ -84,29 +83,28 @@ export const useProgressStore = defineStore('progress', () => {
   const pendingOps = computed(() => queue.value.map(q => q.op))
   const optimistic = computed(() => overlay(serverRows.value, pendingOps.value))
 
-  function countsOf(subcategoryId: number, color: ColorCode): Counts {
-    const key = keyOf(subcategoryId, color)
-    return optimistic.value[key] ?? countsOfRow(serverRows.value[key])
+  function countsOf(variantId: string): Counts {
+    return optimistic.value[variantId] ?? countsOfRow(serverRows.value[variantId])
   }
 
-  const decorOf = (subId: number, color: ColorCode) => countsOf(subId, color).decor
+  const decorOf = (variantId: string) => countsOf(variantId).decor
 
-  function isSubComplete(sub: CatalogSubcategory): boolean {
-    return isSubcategoryComplete(sub, decorOf)
+  function isDecorTypeComplete(decorType: CatalogDecorType): boolean {
+    return isDecorTypeCompleteWith(decorType, decorOf)
   }
 
-  /** 有尚未送出操作的大類別 */
+  /** 有尚未送出操作的 category */
   const pendingCategories = computed(() => {
-    const ids = new Set<number>()
+    const ids = new Set<string>()
     for (const op of pendingOps.value) {
-      const cat = catalogStore.categoryBySub.get(op.subcategoryId)
+      const cat = catalogStore.categoryByVariant.get(op.variantId)
       if (cat) ids.add(cat.id)
     }
     return ids
   })
 
   function categoryState(cat: CatalogCategory): CategoryState {
-    const normals = normalSubcategories(cat)
+    const normals = normalDecorTypes(cat)
     const complete = isCategoryComplete(cat, decorOf)
     const row = unlocks.value[cat.id]
     const serverUnlocked = isUnlocked(row)
@@ -114,7 +112,7 @@ export const useProgressStore = defineStore('progress', () => {
     const unlockPending = !serverUnlocked && complete && pendingCategories.value.has(cat.id)
     return {
       complete,
-      completedNormals: normals.filter(isSubComplete).length,
+      completedNormals: normals.filter(isDecorTypeComplete).length,
       totalNormals: normals.length,
       unlocked: serverUnlocked || unlockPending,
       unlockSource: serverUnlocked ? row!.source : unlockPending ? 'auto' : null,
@@ -251,7 +249,7 @@ export const useProgressStore = defineStore('progress', () => {
           continue
         }
         if (e instanceof ApiError && (e.status === 400 || e.status === 422)) {
-          // 主資料可能已變動（例如小類別或顏色不存在）：這批無法套用
+          // 主資料可能已變動（例如 variant 不存在）：這批無法套用
           await deleteQueued([...seqs])
           notify('error', `有 ${batch.length} 筆操作無法套用，已捨棄並重新同步`)
           cursor.value = null
@@ -291,17 +289,17 @@ export const useProgressStore = defineStore('progress', () => {
     scheduleFlush()
   }
 
-  function adjust(subcategoryId: number, color: ColorCode, stage: keyof Counts, delta: number) {
+  function adjust(variantId: string, stage: keyof Counts, delta: number) {
     if (delta === 0) return
-    return enqueue({ type: 'adjust', subcategoryId, color, stage, delta })
+    return enqueue({ type: 'adjust', variantId, stage, delta })
   }
 
-  function advance(subcategoryId: number, color: ColorCode, from: 'pot' | 'sprout') {
-    return enqueue({ type: 'advance', subcategoryId, color, from })
+  function advance(variantId: string, from: AdvanceableStage) {
+    return enqueue({ type: 'advance', variantId, from })
   }
 
   /** 手動解鎖 / 取消解鎖，需要連線 */
-  async function setUnlock(categoryId: number, unlocked: boolean) {
+  async function setUnlock(categoryId: string, unlocked: boolean) {
     applyWrite(await apiSetUnlock(categoryId, unlocked))
   }
 
@@ -375,7 +373,7 @@ export const useProgressStore = defineStore('progress', () => {
     syncState,
     notices,
     countsOf,
-    isSubComplete,
+    isDecorTypeComplete,
     categoryState,
     adjust,
     advance,

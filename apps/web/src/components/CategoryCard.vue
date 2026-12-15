@@ -1,32 +1,37 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { NButton, NCard, NDivider, NSpace, NTag, useDialog, useMessage } from 'naive-ui'
 import {
-  hasSingleNormalSubcategory,
-  normalSubcategories,
-  specialSubcategories,
+  hasSingleNormalDecorType,
+  normalDecorTypes,
+  specialDecorTypes,
   type CatalogCategory,
-  type CatalogSubcategory,
-  type ColorCode
+  type CatalogDecorType
 } from '@pikmin/shared'
-import SubcategoryRow from '@/components/SubcategoryRow.vue'
+import DecorTypeRow from '@/components/DecorTypeRow.vue'
 import { useProgressStore } from '@/stores/progress'
 
 const props = defineProps<{
   category: CatalogCategory
   editable: boolean
 }>()
-const emit = defineEmits<{ select: [sub: CatalogSubcategory, color: ColorCode] }>()
+const emit = defineEmits<{ select: [decorType: CatalogDecorType, variantId: string] }>()
 
 const progress = useProgressStore()
 const dialog = useDialog()
 const message = useMessage()
 
-const single = computed(() => hasSingleNormalSubcategory(props.category))
-const normals = computed(() => normalSubcategories(props.category))
-const specials = computed(() => specialSubcategories(props.category))
+const single = computed(() => hasSingleNormalDecorType(props.category))
+const normals = computed(() => normalDecorTypes(props.category))
+const specials = computed(() => specialDecorTypes(props.category))
 const state = computed(() => progress.categoryState(props.category))
 const busy = ref(false)
+
+/** 圖片載入失敗時只顯示名稱；換圖（網址改變）時重試 */
+const imageFailed = ref(false)
+watch(() => props.category.imageUrl, () => {
+  imageFailed.value = false
+})
 
 async function changeUnlock(unlocked: boolean) {
   busy.value = true
@@ -65,6 +70,14 @@ function confirmRevoke() {
   <NCard size="small">
     <template #header>
       <NSpace align="center" :size="8">
+        <img
+          v-if="category.imageUrl && !imageFailed"
+          :src="category.imageUrl"
+          alt=""
+          class="category-image"
+          loading="lazy"
+          @error="imageFailed = true"
+        >
         <span>{{ category.name }}</span>
         <NTag
 v-if="state.complete" type="success"
@@ -81,14 +94,14 @@ round
       </NSpace>
     </template>
 
-    <SubcategoryRow
-      v-for="sub in normals"
-      :key="sub.id"
-      :subcategory="sub"
+    <DecorTypeRow
+      v-for="t in normals"
+      :key="t.id"
+      :decor-type="t"
       :show-name="!single"
       :editable="editable"
-      @select="c => emit('select', sub, c)"
-    ></SubcategoryRow>
+      @select="id => emit('select', t, id)"
+    ></DecorTypeRow>
 
     <template v-if="specials.length">
       <NDivider title-placement="left" class="divider">
@@ -121,20 +134,26 @@ size="tiny"
         </NSpace>
       </NDivider>
       <div :class="{ locked: !state.unlocked }">
-        <SubcategoryRow
-          v-for="sub in specials"
-          :key="sub.id"
-          :subcategory="sub"
+        <DecorTypeRow
+          v-for="t in specials"
+          :key="t.id"
+          :decor-type="t"
           show-name
           :editable="editable"
-          @select="c => emit('select', sub, c)"
-        ></SubcategoryRow>
+          @select="id => emit('select', t, id)"
+        ></DecorTypeRow>
       </div>
     </template>
   </NCard>
 </template>
 
 <style scoped>
+.category-image {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  vertical-align: middle;
+}
 .divider {
   margin: 8px 0 4px;
 }

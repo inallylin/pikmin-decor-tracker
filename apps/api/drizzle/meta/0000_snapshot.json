@@ -1,5 +1,5 @@
 {
-  "id": "4619a9b4-1af2-4124-9b9c-05872c60b6b3",
+  "id": "fc97cfdf-c08f-428c-a627-4cb2d9ae7570",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -102,14 +102,8 @@
       "columns": {
         "id": {
           "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "slug": {
-          "name": "slug",
           "type": "text",
-          "primaryKey": false,
+          "primaryKey": true,
           "notNull": true
         },
         "name": {
@@ -117,6 +111,12 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "image_url": {
+          "name": "image_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "sort_order": {
           "name": "sort_order",
@@ -128,17 +128,92 @@
       "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "categories_slug_unique": {
-          "name": "categories_slug_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "slug"
-          ]
-        }
-      },
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.decor_types": {
+      "name": "decor_types",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "category_id": {
+          "name": "category_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "role": {
+          "name": "role",
+          "type": "decor_type_role",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'normal'"
+        },
+        "base_decor_type_id": {
+          "name": "base_decor_type_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sort_order": {
+          "name": "sort_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "decor_types_category_id_categories_id_fk": {
+          "name": "decor_types_category_id_categories_id_fk",
+          "tableFrom": "decor_types",
+          "tableTo": "categories",
+          "columnsFrom": [
+            "category_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "decor_types_base_decor_type_id_decor_types_id_fk": {
+          "name": "decor_types_base_decor_type_id_decor_types_id_fk",
+          "tableFrom": "decor_types",
+          "tableTo": "decor_types",
+          "columnsFrom": [
+            "base_decor_type_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "decor_types_base_only_for_special": {
+          "name": "decor_types_base_only_for_special",
+          "value": "role = 'special' OR base_decor_type_id IS NULL"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.pikmin_colors": {
@@ -231,164 +306,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.subcategories": {
-      "name": "subcategories",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "category_id": {
-          "name": "category_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "slug": {
-          "name": "slug",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "role": {
-          "name": "role",
-          "type": "subcategory_role",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'normal'"
-        },
-        "base_subcategory_id": {
-          "name": "base_subcategory_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sort_order": {
-          "name": "sort_order",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "subcategories_category_id_categories_id_fk": {
-          "name": "subcategories_category_id_categories_id_fk",
-          "tableFrom": "subcategories",
-          "tableTo": "categories",
-          "columnsFrom": [
-            "category_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "subcategories_base_subcategory_id_subcategories_id_fk": {
-          "name": "subcategories_base_subcategory_id_subcategories_id_fk",
-          "tableFrom": "subcategories",
-          "tableTo": "subcategories",
-          "columnsFrom": [
-            "base_subcategory_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "subcategories_category_id_slug_unique": {
-          "name": "subcategories_category_id_slug_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "category_id",
-            "slug"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "subcategories_base_only_for_special": {
-          "name": "subcategories_base_only_for_special",
-          "value": "role = 'special' OR base_subcategory_id IS NULL"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.subcategory_colors": {
-      "name": "subcategory_colors",
-      "schema": "",
-      "columns": {
-        "subcategory_id": {
-          "name": "subcategory_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "color_id": {
-          "name": "color_id",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "subcategory_colors_subcategory_id_subcategories_id_fk": {
-          "name": "subcategory_colors_subcategory_id_subcategories_id_fk",
-          "tableFrom": "subcategory_colors",
-          "tableTo": "subcategories",
-          "columnsFrom": [
-            "subcategory_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "subcategory_colors_color_id_pikmin_colors_id_fk": {
-          "name": "subcategory_colors_color_id_pikmin_colors_id_fk",
-          "tableFrom": "subcategory_colors",
-          "tableTo": "pikmin_colors",
-          "columnsFrom": [
-            "color_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "subcategory_colors_subcategory_id_color_id_pk": {
-          "name": "subcategory_colors_subcategory_id_color_id_pk",
-          "columns": [
-            "subcategory_id",
-            "color_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.user_progress": {
       "name": "user_progress",
       "schema": "",
@@ -399,15 +316,9 @@
           "primaryKey": false,
           "notNull": true
         },
-        "subcategory_id": {
-          "name": "subcategory_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "color_id": {
-          "name": "color_id",
-          "type": "smallint",
+        "variant_id": {
+          "name": "variant_id",
+          "type": "text",
           "primaryKey": false,
           "notNull": true
         },
@@ -462,29 +373,26 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "user_progress_subcategory_color_fk": {
-          "name": "user_progress_subcategory_color_fk",
+        "user_progress_variant_id_variants_id_fk": {
+          "name": "user_progress_variant_id_variants_id_fk",
           "tableFrom": "user_progress",
-          "tableTo": "subcategory_colors",
+          "tableTo": "variants",
           "columnsFrom": [
-            "subcategory_id",
-            "color_id"
+            "variant_id"
           ],
           "columnsTo": [
-            "subcategory_id",
-            "color_id"
+            "id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
-        "user_progress_user_id_subcategory_id_color_id_pk": {
-          "name": "user_progress_user_id_subcategory_id_color_id_pk",
+        "user_progress_user_id_variant_id_pk": {
+          "name": "user_progress_user_id_variant_id_pk",
           "columns": [
             "user_id",
-            "subcategory_id",
-            "color_id"
+            "variant_id"
           ]
         }
       },
@@ -518,7 +426,7 @@
         },
         "category_id": {
           "name": "category_id",
-          "type": "integer",
+          "type": "text",
           "primaryKey": false,
           "notNull": true
         },
@@ -653,11 +561,87 @@
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
+    },
+    "public.variants": {
+      "name": "variants",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "decor_type_id": {
+          "name": "decor_type_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "color_id": {
+          "name": "color_id",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "image_url": {
+          "name": "image_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sort_order": {
+          "name": "sort_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "variants_decor_type_id_decor_types_id_fk": {
+          "name": "variants_decor_type_id_decor_types_id_fk",
+          "tableFrom": "variants",
+          "tableTo": "decor_types",
+          "columnsFrom": [
+            "decor_type_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "variants_color_id_pikmin_colors_id_fk": {
+          "name": "variants_color_id_pikmin_colors_id_fk",
+          "tableFrom": "variants",
+          "tableTo": "pikmin_colors",
+          "columnsFrom": [
+            "color_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
     }
   },
   "enums": {
-    "public.subcategory_role": {
-      "name": "subcategory_role",
+    "public.decor_type_role": {
+      "name": "decor_type_role",
       "schema": "public",
       "values": [
         "normal",

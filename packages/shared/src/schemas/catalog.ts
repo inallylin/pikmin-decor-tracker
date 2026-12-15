@@ -1,25 +1,34 @@
 import { z } from 'zod'
-import { ColorCodeSchema, SubcategoryRoleSchema } from './common'
+import { CatalogIdSchema, ColorCodeSchema, DecorTypeRoleSchema } from './common'
 
-export const CatalogSubcategorySchema = z.object({
-  id: z.number().int(),
-  slug: z.string(),
-  /** 大類別只有一個 normal 小類別時可為 null */
+export const CatalogVariantSchema = z.object({
+  id: CatalogIdSchema,
+  /** 短文字，不檢查 */
   name: z.string().nullable(),
-  role: SubcategoryRoleSchema,
-  /** special 指向對應的一般小類別 */
-  baseSubcategoryId: z.number().int().nullable(),
-  sortOrder: z.number().int(),
-  colors: z.array(ColorCodeSchema)
+  color: ColorCodeSchema,
+  imageUrl: z.string().nullable(),
+  sortOrder: z.number().int()
 })
-export type CatalogSubcategory = z.infer<typeof CatalogSubcategorySchema>
+export type CatalogVariant = z.infer<typeof CatalogVariantSchema>
+
+export const CatalogDecorTypeSchema = z.object({
+  id: CatalogIdSchema,
+  /** category 只有一個 normal decorType 時可為 null */
+  name: z.string().nullable(),
+  role: DecorTypeRoleSchema,
+  /** special 指向對應的 normal decorType */
+  baseDecorTypeId: CatalogIdSchema.nullable(),
+  sortOrder: z.number().int(),
+  variants: z.array(CatalogVariantSchema)
+})
+export type CatalogDecorType = z.infer<typeof CatalogDecorTypeSchema>
 
 export const CatalogCategorySchema = z.object({
-  id: z.number().int(),
-  slug: z.string(),
+  id: CatalogIdSchema,
   name: z.string(),
+  imageUrl: z.string().nullable(),
   sortOrder: z.number().int(),
-  subcategories: z.array(CatalogSubcategorySchema)
+  decorTypes: z.array(CatalogDecorTypeSchema)
 })
 export type CatalogCategory = z.infer<typeof CatalogCategorySchema>
 

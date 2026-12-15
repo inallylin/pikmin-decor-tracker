@@ -11,7 +11,7 @@ import {
   NText,
   useMessage
 } from 'naive-ui'
-import type { CatalogCategory, CatalogSubcategory, ColorCode } from '@pikmin/shared'
+import type { CatalogCategory, CatalogDecorType } from '@pikmin/shared'
 import { login } from '@/api/client'
 import AuthBar from '@/components/AuthBar.vue'
 import CategoryCard from '@/components/CategoryCard.vue'
@@ -60,13 +60,13 @@ onMounted(async () => {
 
 // ---------- 編輯視窗 ----------
 
-const editing = ref<{ category: CatalogCategory, subcategory: CatalogSubcategory } | null>(null)
-const editingColor = ref<ColorCode>('red')
+const editing = ref<{ category: CatalogCategory, decorType: CatalogDecorType } | null>(null)
+const editingVariantId = ref('')
 const editorOpen = ref(false)
 
-function openEditor(category: CatalogCategory, subcategory: CatalogSubcategory, color: ColorCode) {
-  editing.value = { category, subcategory }
-  editingColor.value = color
+function openEditor(category: CatalogCategory, decorType: CatalogDecorType, variantId: string) {
+  editing.value = { category, decorType }
+  editingVariantId.value = variantId
   editorOpen.value = true
 }
 </script>
@@ -88,7 +88,7 @@ function openEditor(category: CatalogCategory, subcategory: CatalogSubcategory, 
       <template v-else>
         <NAlert v-if="!signedIn" type="info" class="intro">
           <NSpace align="center" justify="space-between">
-            <span>登入後即可記錄每種顏色的盆、苗、裝飾數量，並在多個裝置間同步。</span>
+            <span>登入後即可記錄每一款的盆、苗、裝飾數量，並在多個裝置間同步。</span>
             <NButton size="small" type="primary" @click="login">使用 Google 登入</NButton>
           </NSpace>
         </NAlert>
@@ -100,7 +100,7 @@ function openEditor(category: CatalogCategory, subcategory: CatalogSubcategory, 
             :key="cat.id"
             :category="cat"
             :editable="signedIn"
-            @select="(sub, color) => openEditor(cat, sub, color)"
+            @select="(decorType, variantId) => openEditor(cat, decorType, variantId)"
           ></CategoryCard>
         </div>
       </template>
@@ -109,9 +109,9 @@ function openEditor(category: CatalogCategory, subcategory: CatalogSubcategory, 
     <ProgressEditor
       v-if="editing"
       v-model:show="editorOpen"
-      v-model:color="editingColor"
+      v-model:variant-id="editingVariantId"
       :category="editing.category"
-      :subcategory="editing.subcategory"
+      :decor-type="editing.decorType"
     ></ProgressEditor>
   </NLayout>
 </template>

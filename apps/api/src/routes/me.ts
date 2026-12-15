@@ -5,7 +5,7 @@ import {
   CategoryIdParamsSchema,
   ExportFileSchema,
   OpsRequestSchema,
-  ProgressKeyParamsSchema,
+  VariantIdParamsSchema,
   ProgressQuerySchema,
   SetProgressBodySchema,
   type MeResponse
@@ -53,15 +53,15 @@ export const meRoutes = new Hono<AppEnv>()
 
   // 直接設定數值（樂觀鎖，不一致回 409）
   .put(
-    '/progress/:subId/:color',
-    zValidator('param', ProgressKeyParamsSchema),
+    '/progress/:variantId',
+    zValidator('param', VariantIdParamsSchema),
     zValidator('json', SetProgressBodySchema),
     async (c) => {
-      const { subId, color } = c.req.valid('param')
+      const { variantId } = c.req.valid('param')
       const { expected, value } = c.req.valid('json')
       const result = await withPoolDb(c.env.DATABASE_URL, db =>
         db.transaction(tx =>
-          setProgress(tx, c.get('userId'), { subcategoryId: subId, color }, expected, value)))
+          setProgress(tx, c.get('userId'), variantId, expected, value)))
       return c.json(result)
     }
   )

@@ -1,141 +1,158 @@
-import { readFile } from 'node:fs/promises'
+import { readdir, readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { parse } from 'yaml'
 import { z } from 'zod'
-import { COLOR_CODES, ColorCodeSchema, SubcategoryRoleSchema, type ColorCode } from '@pikmin/shared'
+import {
+  CatalogIdSchema,
+  COLOR_CODES,
+  ColorCodeSchema,
+  DecorTypeRoleSchema,
+  type ColorCode,
+  type DecorTypeRole
+} from '@pikmin/shared'
 
-const SlugSchema = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'slug 只能用小寫英數與連字號')
+/** name 是不檢查的短文字；YAML 裡寫成數字（例如 `name: 1`）也當成文字 */
+const NameSchema = z.union([z.string(), z.number()]).transform(String)
+const ImageUrlSchema = z.url({ protocol: /^https$/, error: 'image_url 必須是 https:// 開頭的網址' })
 
-const SubcategoryYaml = z.strictObject({
-  slug: SlugSchema,
-  name: z.string().min(1).optional(),
-  role: SubcategoryRoleSchema.default('normal'),
-  base: SlugSchema.optional(),
-  colors: z.array(ColorCodeSchema).min(1).optional(),
-  renamed_from: SlugSchema.optional()
+const VariantYaml = z.strictObject({
+  id: CatalogIdSchema,
+  color: ColorCodeSchema,
+  name: NameSchema.optional(),
+  image_url: ImageUrlSchema.optional()
+})
+
+const DecorTypeYaml = z.strictObject({
+  id: CatalogIdSchema,
+  name: NameSchema.optional(),
+  role: DecorTypeRoleSchema.default('normal'),
+  base: CatalogIdSchema.optional(),
+  variants: z.array(VariantYaml).min(1, '每個 decorType 至少要有一個 variant')
 })
 
 const CategoryYaml = z.strictObject({
-  slug: SlugSchema,
-  name: z.string().min(1),
-  /** 撰寫捷徑：只在省略 subcategories 時套用到自動建立的未命名小類別 */
-  colors: z.array(ColorCodeSchema).min(1).optional(),
-  subcategories: z.array(SubcategoryYaml).min(1).optional()
+  id: CatalogIdSchema,
+  name: NameSchema,
+  image_url: ImageUrlSchema.optional(),
+  types: z.array(DecorTypeYaml).min(1, '每個 category 至少要有一個 decorType')
 })
 
-const CatalogYaml = z.strictObject({
-  colors: z.array(ColorCodeSchema),
+const CatalogFileYaml = z.strictObject({
+  /** 固定的顏色清單，只用於驗證 */
+  colors: z.array(ColorCodeSchema).optional(),
   categories: z.array(CategoryYaml)
 })
 
-export interface SeedSubcategory {
-  slug: string
+export interface SeedVariant {
+  id: string
   name: string | null
-  role: 'normal' | 'special'
-  base: string | null
-  colors: ColorCode[]
-  renamedFrom: string | null
+  color: ColorCode
+  imageUrl: string | null
   sortOrder: number
+}
+
+export interface SeedDecorType {
+  id: string
+  name: string | null
+  role: DecorTypeRole
+  base: string | null
+  sortOrder: number
+  variants: SeedVariant[]
 }
 
 export interface SeedCategory {
-  slug: string
+  id: string
   name: string
+  imageUrl: string | null
   sortOrder: number
-  subcategories: SeedSubcategory[]
+  decorTypes: SeedDecorType[]
 }
 
-export const DEFAULT_SUBCATEGORY_SLUG = 'main'
+export class CatalogError extends Error {
+  constructor(readonly problems: string[]) {
+    super(`主資料有 ${problems.length} 個問題：\n${problems.map(p => `  - ${p}`).join('\n')}`)
+  }
+}
 
-/** 解析 YAML、展開預設值，並驗證 schema 無法表達的規則。有錯誤時一次列出全部。 */
-export function parseCatalog(source: string): SeedCategory[] {
-  const raw = CatalogYaml.parse(parse(source))
+/** 解析一或多個 YAML 檔（依傳入順序合併），並驗證 schema 無法表達的規則。有錯誤時一次列出全部。 */
+export function parseCatalog(sources: { name: string, content: string }[]): SeedCategory[] {
   const errors: string[] = []
+  const raw: z.infer<typeof CategoryYaml>[] = []
 
-  if (raw.colors.join() !== COLOR_CODES.join()) {
-    errors.push(`colors 必須是 [${COLOR_CODES.join(', ')}]（顏色固定 8 種，順序即 id）`)
+  for (const src of sources) {
+    const parsed = CatalogFileYaml.safeParse(parse(src.content))
+    if (!parsed.success) {
+      for (const issue of parsed.error.issues) {
+        errors.push(`${src.name}: ${issue.path.join('.')}: ${issue.message}`)
+      }
+      continue
+    }
+    const colors = parsed.data.colors
+    if (colors && colors.join() !== COLOR_CODES.join()) {
+      errors.push(`${src.name}: colors 必須是 [${COLOR_CODES.join(', ')}]（顏色固定 8 種，順序即 id）`)
+    }
+    raw.push(...parsed.data.categories)
+  }
+  if (errors.length) throw new CatalogError(errors)
+
+  // id 全域唯一：category、decorType、variant 共用命名空間
+  const seen = new Map<string, string>()
+  const claim = (id: string, where: string) => {
+    const prev = seen.get(id)
+    if (prev) errors.push(`id「${id}」重複：${prev} 與 ${where}`)
+    else seen.set(id, where)
   }
 
-  const seenCategories = new Set<string>()
-  const result = raw.categories.map((cat, ci): SeedCategory => {
-    const where = `categories.${cat.slug}`
-    if (seenCategories.has(cat.slug)) errors.push(`${where}: slug 重複`)
-    seenCategories.add(cat.slug)
-
-    if (cat.subcategories && cat.colors) {
-      errors.push(`${where}: 有 subcategories 時 colors 必須寫在各小類別上`)
-    }
-
-    const subsYaml = cat.subcategories ?? [
-      { slug: DEFAULT_SUBCATEGORY_SLUG, role: 'normal' as const, colors: cat.colors }
-    ]
-
-    const subs = subsYaml.map(
-      (s, si): SeedSubcategory => ({
-        slug: s.slug,
-        name: s.name ?? null,
-        role: s.role,
-        base: s.base ?? null,
-        colors: dedupe(s.colors ?? [...COLOR_CODES], `${where}.${s.slug}`, errors),
-        renamedFrom: s.renamed_from ?? null,
-        sortOrder: si + 1
-      })
-    )
-
-    const slugs = new Set<string>()
-    for (const s of subs) {
-      if (slugs.has(s.slug)) errors.push(`${where}.${s.slug}: slug 重複`)
-      slugs.add(s.slug)
-    }
-    for (const s of subs) {
-      if (s.renamedFrom && slugs.has(s.renamedFrom)) {
-        errors.push(`${where}.${s.slug}: renamed_from "${s.renamedFrom}" 仍是現有的小類別 slug`)
+  const result = raw.map((cat, ci): SeedCategory => {
+    claim(cat.id, `category ${cat.id}`)
+    const decorTypes = cat.types.map((t, ti): SeedDecorType => {
+      claim(t.id, `decorType ${t.id}`)
+      return {
+        id: t.id,
+        name: t.name ?? null,
+        role: t.role,
+        base: t.base ?? null,
+        sortOrder: ti + 1,
+        variants: t.variants.map((v, vi): SeedVariant => {
+          claim(v.id, `variant ${v.id}`)
+          return { id: v.id, name: v.name ?? null, color: v.color, imageUrl: v.image_url ?? null, sortOrder: vi + 1 }
+        })
       }
-    }
-    if (new Set(subs.flatMap((s) => (s.renamedFrom ? [s.renamedFrom] : []))).size !==
-      subs.filter((s) => s.renamedFrom).length) {
-      errors.push(`${where}: 多個小類別使用同一個 renamed_from`)
-    }
+    })
 
-    const normals = subs.filter((s) => s.role === 'normal')
-    if (normals.length === 0) errors.push(`${where}: 至少需要一個 normal 小類別`)
+    const where = `category ${cat.id}`
+    const normals = decorTypes.filter(t => t.role === 'normal')
+    if (normals.length === 0) errors.push(`${where}: 至少需要一個 normal decorType`)
     if (normals.length >= 2) {
-      for (const s of normals) {
-        if (!s.name) errors.push(`${where}.${s.slug}: 大類別有兩個以上 normal 時必須有 name`)
+      for (const t of normals) {
+        if (!t.name) errors.push(`${where}: 有兩個以上 normal 時每個都必須有 name（${t.id}）`)
       }
     }
-
-    for (const s of subs) {
-      const w = `${where}.${s.slug}`
-      if (s.role === 'special') {
-        if (!s.name) errors.push(`${w}: special 必須有 name`)
-        if (!s.base) {
-          errors.push(`${w}: special 必須以 base 指定對應的一般小類別`)
-        } else if (!normals.some((n) => n.slug === s.base)) {
-          errors.push(`${w}: base "${s.base}" 必須是同一個大類別的 normal 小類別`)
+    for (const t of decorTypes) {
+      if (t.role === 'special') {
+        if (!t.name) errors.push(`decorType ${t.id}: special 必須有 name`)
+        if (!t.base) errors.push(`decorType ${t.id}: special 必須以 base 指定對應的 normal decorType`)
+        else if (!normals.some(n => n.id === t.base)) {
+          errors.push(`decorType ${t.id}: base「${t.base}」必須是同一個 category 的 normal decorType`)
         }
-      } else if (s.base) {
-        errors.push(`${w}: 只有 special 可以設定 base`)
+      } else if (t.base) {
+        errors.push(`decorType ${t.id}: 只有 special 可以設定 base`)
       }
     }
 
-    return { slug: cat.slug, name: cat.name, sortOrder: ci + 1, subcategories: subs }
+    return { id: cat.id, name: cat.name, imageUrl: cat.image_url ?? null, sortOrder: ci + 1, decorTypes }
   })
 
   if (errors.length) throw new CatalogError(errors)
   return result
 }
 
-export async function loadCatalog(path: string): Promise<SeedCategory[]> {
-  return parseCatalog(await readFile(path, 'utf8'))
-}
-
-export class CatalogError extends Error {
-  constructor(readonly problems: string[]) {
-    super(`主資料有 ${problems.length} 個問題：\n${problems.map((p) => `  - ${p}`).join('\n')}`)
-  }
-}
-
-function dedupe(colors: ColorCode[], where: string, errors: string[]): ColorCode[] {
-  if (new Set(colors).size !== colors.length) errors.push(`${where}: colors 有重複`)
-  return [...new Set(colors)]
+/** 讀取目錄下所有 *.yaml，依檔名排序後合併 */
+export async function loadCatalog(dir: string): Promise<SeedCategory[]> {
+  const files = (await readdir(dir)).filter(f => f.endsWith('.yaml')).sort()
+  if (files.length === 0) throw new CatalogError([`${dir} 下沒有 *.yaml`])
+  return parseCatalog(await Promise.all(files.map(async name => ({
+    name,
+    content: await readFile(join(dir, name), 'utf8')
+  }))))
 }

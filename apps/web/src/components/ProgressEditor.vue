@@ -10,40 +10,40 @@ import {
   NSpace
 } from 'naive-ui'
 import {
-  COLOR_NAMES,
   MAX_COUNT,
   STAGES,
+  type AdvanceableStage,
   type CatalogCategory,
-  type CatalogSubcategory,
-  type ColorCode,
+  type CatalogDecorType,
   type Stage
 } from '@pikmin/shared'
 import { STAGE_NAMES } from '@/constants/stages'
+import { variantLabel } from '@/lib/labels'
 import { useProgressStore } from '@/stores/progress'
 
 const props = defineProps<{
   category: CatalogCategory
-  subcategory: CatalogSubcategory
+  decorType: CatalogDecorType
 }>()
 const show = defineModel<boolean>('show', { required: true })
-const color = defineModel<ColorCode>('color', { required: true })
+const variantId = defineModel<string>('variantId', { required: true })
 
 const progress = useProgressStore()
 
-const counts = computed(() => progress.countsOf(props.subcategory.id, color.value))
+const counts = computed(() => progress.countsOf(variantId.value))
 const title = computed(() =>
-  props.subcategory.name ? `${props.category.name} · ${props.subcategory.name}` : props.category.name)
+  props.decorType.name ? `${props.category.name} · ${props.decorType.name}` : props.category.name)
 const locked = computed(() =>
-  props.subcategory.role === 'special' && !progress.categoryState(props.category).unlocked)
+  props.decorType.role === 'special' && !progress.categoryState(props.category).unlocked)
 
 /** 輸入框改成絕對值時，轉成相對的增減操作（多裝置同時操作也不會互相覆蓋） */
 function onInput(stage: Stage, value: number | null) {
   if (value === null) return
-  void progress.adjust(props.subcategory.id, color.value, stage, value - counts.value[stage])
+  void progress.adjust(variantId.value, stage, value - counts.value[stage])
 }
 
-function advance(from: 'pot' | 'sprout') {
-  void progress.advance(props.subcategory.id, color.value, from)
+function advance(from: AdvanceableStage) {
+  void progress.advance(variantId.value, from)
 }
 </script>
 
@@ -53,14 +53,14 @@ v-model:show="show" preset="card"
 :title="title"
 class="editor" :bordered="false">
     <NSpace vertical :size="16">
-      <NRadioGroup v-model:value="color" size="small">
-        <NRadioButton v-for="c in subcategory.colors" :key="c" :value="c">
-          {{ COLOR_NAMES[c] }}
+      <NRadioGroup v-if="decorType.variants.length > 1" v-model:value="variantId" size="small">
+        <NRadioButton v-for="v in decorType.variants" :key="v.id" :value="v.id">
+          {{ variantLabel(v) }}
         </NRadioButton>
       </NRadioGroup>
 
       <NAlert v-if="locked" type="warning" :show-icon="false">
-        這個特殊小類別尚未解鎖，仍可先記錄數量。
+        這個 special decorType 尚未解鎖，仍可先記錄數量。
       </NAlert>
 
       <div class="stages">

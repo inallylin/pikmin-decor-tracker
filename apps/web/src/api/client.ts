@@ -90,7 +90,7 @@ export function conflictingOpId(e: unknown): string | null {
 }
 
 /** 手動解鎖（true）或取消解鎖（false） */
-export async function setUnlock(categoryId: number, unlocked: boolean): Promise<WriteResponse> {
-  const res = await request(`/api/me/unlocks/${categoryId}`, { method: unlocked ? 'PUT' : 'DELETE' })
+export async function setUnlock(categoryId: string, unlocked: boolean): Promise<WriteResponse> {
+  const res = await request(`/api/me/unlocks/${encodeURIComponent(categoryId)}`, { method: unlocked ? 'PUT' : 'DELETE' })
   return WriteResponseSchema.parse(await res.json())
 }

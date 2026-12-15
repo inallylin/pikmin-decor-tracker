@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { applyOpToCounts, ZERO_COUNTS } from './ops'
 
-const base = { opId: '00000000-0000-4000-8000-000000000000', subcategoryId: 1, color: 'red' } as const
+const base = { opId: '00000000-0000-4000-8000-000000000000', variantId: 'forest-acorn-red' } as const
 
 describe('applyOpToCounts', () => {
   it('增減', () => {

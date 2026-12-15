@@ -1,32 +1,152 @@
-# 皮克敏飾品主資料。規則見 CLAUDE.md「主資料」。
-# - 小類別省略 colors → 8 色
-# - 大類別省略 subcategories → 自動建立未命名 normal 小類別（slug: main）
-# - 小類別改 slug 時寫 renamed_from: 舊slug，保留 id 與使用者進度
-# - 不可移除既有顏色或小類別（seed 會報錯）
+# 主資料（範例內容，完整資料待補）。規則見 CLAUDE.md「主資料」。
+# - 所有層級一律明確寫出：category → types（decorType）→ variants
+# - id 全域唯一、只能用小寫英數字與連字號、一經使用永久不變
+# - 不可移除、不可搬移（variant 換 decorType、decorType 換 category）
+# - 本目錄下所有 *.yaml 依檔名排序合併
 
 colors: [red, yellow, blue, purple, white, pink, gray, ice]
 
 categories:
-  - slug: forest
+
+  - id: forest
     name: 森林
-    subcategories:
-      - { slug: acorn, name: 橡栗 }
-      - { slug: stag-beetle, name: 鍬形蟲 }
-      - { slug: rare-acorn, name: 稀有-橡栗, role: special, base: acorn }
-      - { slug: rare-stag-beetle, name: 稀有-鍬形蟲, role: special, base: stag-beetle }
+    types:
+      - id: forest-acorn
+        name: 橡栗
+        variants:
+          - { id: forest-acorn-red, color: red, name: 紅 }
+          - { id: forest-acorn-yellow, color: yellow, name: 黃 }
+          - { id: forest-acorn-blue, color: blue, name: 藍 }
+          - { id: forest-acorn-purple, color: purple, name: 紫 }
+          - { id: forest-acorn-white, color: white, name: 白 }
+          - { id: forest-acorn-pink, color: pink, name: 粉 }
+          - { id: forest-acorn-gray, color: gray, name: 灰 }
+          - { id: forest-acorn-ice, color: ice, name: 冰 }
+      - id: forest-stag-beetle
+        name: 鍬形蟲
+        variants:
+          - { id: forest-stag-beetle-red, color: red, name: 紅 }
+          - { id: forest-stag-beetle-yellow, color: yellow, name: 黃 }
+          - { id: forest-stag-beetle-blue, color: blue, name: 藍 }
+          - { id: forest-stag-beetle-purple, color: purple, name: 紫 }
+          - { id: forest-stag-beetle-white, color: white, name: 白 }
+          - { id: forest-stag-beetle-pink, color: pink, name: 粉 }
+          - { id: forest-stag-beetle-gray, color: gray, name: 灰 }
+          - { id: forest-stag-beetle-ice, color: ice, name: 冰 }
+      - id: forest-rare-acorn
+        name: 稀有-橡栗
+        role: special
+        base: forest-acorn
+        variants:
+          - { id: forest-rare-acorn-red, color: red, name: 紅 }
+          - { id: forest-rare-acorn-yellow, color: yellow, name: 黃 }
+          - { id: forest-rare-acorn-blue, color: blue, name: 藍 }
+          - { id: forest-rare-acorn-purple, color: purple, name: 紫 }
+          - { id: forest-rare-acorn-white, color: white, name: 白 }
+          - { id: forest-rare-acorn-pink, color: pink, name: 粉 }
+          - { id: forest-rare-acorn-gray, color: gray, name: 灰 }
+          - { id: forest-rare-acorn-ice, color: ice, name: 冰 }
+      - id: forest-rare-stag-beetle
+        name: 稀有-鍬形蟲
+        role: special
+        base: forest-stag-beetle
+        variants:
+          - { id: forest-rare-stag-beetle-red, color: red, name: 紅 }
+          - { id: forest-rare-stag-beetle-yellow, color: yellow, name: 黃 }
+          - { id: forest-rare-stag-beetle-blue, color: blue, name: 藍 }
+          - { id: forest-rare-stag-beetle-purple, color: purple, name: 紫 }
+          - { id: forest-rare-stag-beetle-white, color: white, name: 白 }
+          - { id: forest-rare-stag-beetle-pink, color: pink, name: 粉 }
+          - { id: forest-rare-stag-beetle-gray, color: gray, name: 灰 }
+          - { id: forest-rare-stag-beetle-ice, color: ice, name: 冰 }
 
-  - slug: bakery
+  # 原本只有一個未命名的 decorType（bakery-main），遊戲更新後補上 name「法國麵包」並新增「糕點」；
+  # 兩者完成後只有「法國麵包」有 special。
+  - id: bakery
     name: 麵包店
-    subcategories:
-      - { slug: baguette, name: 法國麵包, renamed_from: main }   # 原本是未命名的唯一小類別
-      - { slug: pastry, name: 糕點 }
-      - { slug: rare-baguette, name: 稀有-法國麵包, role: special, base: baguette }
-      # 稀有-糕點：遊戲尚未推出，推出後在此新增
+    types:
+      - id: bakery-main
+        name: 法國麵包
+        variants:
+          - { id: bakery-main-red, color: red, name: 紅 }
+          - { id: bakery-main-yellow, color: yellow, name: 黃 }
+          - { id: bakery-main-blue, color: blue, name: 藍 }
+          - { id: bakery-main-purple, color: purple, name: 紫 }
+          - { id: bakery-main-white, color: white, name: 白 }
+          - { id: bakery-main-pink, color: pink, name: 粉 }
+          - { id: bakery-main-gray, color: gray, name: 灰 }
+          - { id: bakery-main-ice, color: ice, name: 冰 }
+      - id: bakery-pastry
+        name: 糕點
+        variants:
+          - { id: bakery-pastry-red, color: red, name: 紅 }
+          - { id: bakery-pastry-yellow, color: yellow, name: 黃 }
+          - { id: bakery-pastry-blue, color: blue, name: 藍 }
+          - { id: bakery-pastry-purple, color: purple, name: 紫 }
+          - { id: bakery-pastry-white, color: white, name: 白 }
+          - { id: bakery-pastry-pink, color: pink, name: 粉 }
+          - { id: bakery-pastry-gray, color: gray, name: 灰 }
+          - { id: bakery-pastry-ice, color: ice, name: 冰 }
+      - id: bakery-rare-baguette
+        name: 稀有-法國麵包
+        role: special
+        base: bakery-main
+        variants:
+          - { id: bakery-rare-baguette-red, color: red, name: 紅 }
+          - { id: bakery-rare-baguette-yellow, color: yellow, name: 黃 }
+          - { id: bakery-rare-baguette-blue, color: blue, name: 藍 }
+          - { id: bakery-rare-baguette-purple, color: purple, name: 紫 }
+          - { id: bakery-rare-baguette-white, color: white, name: 白 }
+          - { id: bakery-rare-baguette-pink, color: pink, name: 粉 }
+          - { id: bakery-rare-baguette-gray, color: gray, name: 灰 }
+          - { id: bakery-rare-baguette-ice, color: ice, name: 冰 }
+      # 稀有-糕點：遊戲尚未推出，推出後在此新增（role: special, base: bakery-pastry）
 
-  - slug: sushi
+  - id: sushi
     name: 壽司餐廳
-    colors: [red, yellow, blue, purple, white, pink, gray]   # 只有一個未命名小類別，缺冰
+    types:
+      - id: sushi-main
+        variants:
+          - { id: sushi-main-red, color: red, name: 紅 }
+          - { id: sushi-main-yellow, color: yellow, name: 黃 }
+          - { id: sushi-main-blue, color: blue, name: 藍 }
+          - { id: sushi-main-purple, color: purple, name: 紫 }
+          - { id: sushi-main-white, color: white, name: 白 }
+          - { id: sushi-main-pink, color: pink, name: 粉 }
+          - { id: sushi-main-gray, color: gray, name: 灰 }
 
-  - slug: academy
+  - id: academy
     name: 學院
-    colors: [red, yellow, blue]                              # 只有一個未命名小類別
+    types:
+      - id: academy-main
+        variants:
+          - { id: academy-main-red, color: red, name: 紅 }
+          - { id: academy-main-yellow, color: yellow, name: 黃 }
+          - { id: academy-main-blue, color: blue, name: 藍 }
+
+  - id: weather-rainy
+    name: 雨天
+    types:
+      - id: weather-rainy-main
+        variants:
+          - { id: rainy-a, color: blue, name: 款式A }
+          - { id: rainy-b, color: blue, name: 款式B }
+          - { id: rainy-c, color: blue, name: 款式C }
+
+  - id: electronics
+    name: 電器行
+    types:
+      - id: electronics-battery
+        name: 電池
+        variants:
+          - { id: battery-1, color: yellow, name: 電池1 }
+          - { id: battery-2, color: yellow, name: 電池2 }
+          - { id: battery-3, color: yellow, name: 電池3 }
+          - { id: battery-4, color: yellow, name: 電池4 }
+          - { id: battery-5, color: yellow, name: 電池5 }
+          - { id: battery-6, color: yellow, name: 電池6 }
+      - id: electronics-fairy-lights
+        name: 仙女燈
+        variants:
+          - { id: fairy-lights-1, color: yellow, name: 仙女燈1 }
+          - { id: fairy-lights-2, color: yellow, name: 仙女燈2 }

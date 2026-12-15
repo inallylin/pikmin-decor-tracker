@@ -7,13 +7,14 @@ import { CatalogError, loadCatalog } from './catalog'
 const ENV_PATH = fileURLToPath(new URL('../.env', import.meta.url))
 if (existsSync(ENV_PATH)) process.loadEnvFile(ENV_PATH)
 
-const CATALOG_PATH = fileURLToPath(new URL('../catalog.yaml', import.meta.url))
+/** seed/ 目錄下的所有 *.yaml */
+const CATALOG_DIR = fileURLToPath(new URL('..', import.meta.url))
 
 async function main() {
   const url = process.env.DATABASE_URL
   if (!url) throw new Error('請設定 DATABASE_URL（可放在 seed/.env）')
 
-  const catalog = await loadCatalog(CATALOG_PATH)
+  const catalog = await loadCatalog(CATALOG_DIR)
   const pool = new pg.Pool({ connectionString: url })
   const client = await pool.connect()
   try {

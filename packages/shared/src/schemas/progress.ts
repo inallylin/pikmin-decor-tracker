@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import {
-  ColorCodeSchema,
+  CatalogIdSchema,
   CountsSchema,
   RevSchema,
   UnlockSourceSchema
@@ -12,14 +12,13 @@ export const ProgressQuerySchema = z.object({
 })
 
 export const ProgressRowSchema = CountsSchema.extend({
-  subcategoryId: z.number().int(),
-  color: ColorCodeSchema,
+  variantId: CatalogIdSchema,
   rev: RevSchema
 })
 export type ProgressRow = z.infer<typeof ProgressRowSchema>
 
 export const UnlockRowSchema = z.object({
-  categoryId: z.number().int(),
+  categoryId: CatalogIdSchema,
   source: UnlockSourceSchema,
   revoked: z.boolean(),
   unlockedAt: z.iso.datetime({ offset: true }),
@@ -36,7 +35,7 @@ export const ProgressResponseSchema = z.object({
 })
 export type ProgressResponse = z.infer<typeof ProgressResponseSchema>
 
-/** PUT /api/me/progress/:subId/:color：樂觀鎖，expected 與目前值不一致回 409 */
+/** PUT /api/me/progress/:variantId：樂觀鎖，expected 與目前值不一致回 409 */
 export const SetProgressBodySchema = z.object({
   expected: CountsSchema,
   value: CountsSchema

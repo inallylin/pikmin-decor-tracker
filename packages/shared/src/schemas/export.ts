@@ -1,24 +1,18 @@
 import { z } from 'zod'
-import { ColorCodeSchema, CountsSchema, UnlockSourceSchema } from './common'
+import { CatalogIdSchema, CountsSchema, UnlockSourceSchema } from './common'
 
 /**
- * 匯出格式以 slug 識別主資料，不依賴資料庫 id，
- * 換資料庫或重建主資料後仍可匯入。
+ * 匯出格式以主資料 id 識別（所有環境一致），
+ * 換資料庫或重建後仍可匯入。
  */
 export const ExportFileSchema = z.object({
   format: z.literal('pikmin-decor-tracker'),
-  version: z.literal(1),
+  version: z.literal(2),
   exportedAt: z.iso.datetime({ offset: true }),
-  progress: z.array(
-    CountsSchema.extend({
-      category: z.string(),
-      subcategory: z.string(),
-      color: ColorCodeSchema
-    })
-  ),
+  progress: z.array(CountsSchema.extend({ variant: CatalogIdSchema })),
   unlocks: z.array(
     z.object({
-      category: z.string(),
+      category: CatalogIdSchema,
       source: UnlockSourceSchema
     })
   )

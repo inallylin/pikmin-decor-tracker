@@ -34,6 +34,13 @@ interface TrackerDB extends DBSchema {
 }
 
 const DB_NAME = 'pikmin-tracker'
+/**
+ * 資料結構不相容時加一：升級時清除所有舊資料（佇列、快照、主資料快取），
+ * 主資料與進度會重新向伺服器取得。
+ * v2：進度改以 variantId 識別。
+ */
+const DB_VERSION = 2
+const STORES = ['kv', 'queue', 'snapshots'] as const
 
 /**
  * 寫入前轉成純資料：Pinia / Vue 的 reactive Proxy 無法被 IndexedDB 的 structured clone 複製
@@ -43,12 +50,24 @@ const plain = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
 let dbPromise: Promise<IDBPDatabase<TrackerDB>> | undefined
 
 function db() {
-  dbPromise ??= openDB<TrackerDB>(DB_NAME, 1, {
+  dbPromise ??= openDB<TrackerDB>(DB_NAME, DB_VERSION, {
     upgrade(d) {
+      for (const name of STORES) {
+        if (d.objectStoreNames.contains(name)) d.deleteObjectStore(name)
+      }
       d.createObjectStore('kv')
       d.createObjectStore('queue', { keyPath: 'seq', autoIncrement: true })
         .createIndex('byUser', 'userId')
       d.createObjectStore('snapshots', { keyPath: 'userId' })
+    },
+    // 其他分頁載入了較新的版本：關閉連線讓它升級，並重新整理成新版程式
+    blocking() {
+      void dbPromise?.then(d => d.close())
+      window.location.reload()
+    },
+    // 被其他分頁的舊版本擋住：提示關閉舊分頁（舊版程式不會自動讓出）
+    blocked() {
+      window.alert('偵測到其他分頁仍在使用舊版本，請關閉其他分頁後重新整理此頁。')
     }
   })
   return dbPromise

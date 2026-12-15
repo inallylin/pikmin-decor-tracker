@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import {
   AdvanceableStageSchema,
-  ColorCodeSchema,
+  CatalogIdSchema,
   CountsSchema,
   MAX_COUNT,
   StageSchema
@@ -10,8 +10,7 @@ import {
 const OpBase = z.object({
   /** 前端產生的 UUID，伺服器以 applied_ops 去重 */
   opId: z.uuid(),
-  subcategoryId: z.number().int().positive(),
-  color: ColorCodeSchema
+  variantId: CatalogIdSchema
 })
 
 /** 增減某一階段的數量 */
@@ -53,7 +52,7 @@ export const OpConflictResponseSchema = z.object({
 })
 export type OpConflictResponse = z.infer<typeof OpConflictResponseSchema>
 
-/** PUT /api/me/progress/:subId/:color 的 409：expected 與目前值不一致，附上目前值 */
+/** PUT /api/me/progress/:variantId 的 409：expected 與目前值不一致，附上目前值 */
 export const SetProgressConflictResponseSchema = z.object({
   error: z.literal('conflict'),
   current: CountsSchema

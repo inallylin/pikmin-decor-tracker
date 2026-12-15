@@ -8,11 +8,13 @@ export const useCatalogStore = defineStore('catalog', () => {
   const catalog = ref<Catalog | null>(null)
   const error = ref<string | null>(null)
 
-  /** 小類別 id → 所屬大類別 */
-  const categoryBySub = computed(() => {
-    const map = new Map<number, CatalogCategory>()
+  /** variantId → 所屬 category */
+  const categoryByVariant = computed(() => {
+    const map = new Map<string, CatalogCategory>()
     for (const cat of catalog.value?.categories ?? []) {
-      for (const sub of cat.subcategories) map.set(sub.id, cat)
+      for (const decorType of cat.decorTypes) {
+        for (const variant of decorType.variants) map.set(variant.id, cat)
+      }
     }
     return map
   })
@@ -31,5 +33,5 @@ export const useCatalogStore = defineStore('catalog', () => {
     }
   }
 
-  return { catalog, error, categoryBySub, init }
+  return { catalog, error, categoryByVariant, init }
 })

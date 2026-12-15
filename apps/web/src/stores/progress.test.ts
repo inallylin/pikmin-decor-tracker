@@ -19,11 +19,21 @@ const postOps = vi.mocked(api.postOps)
 const CATALOG: Catalog = {
   version: 1,
   categories: [{
-    id: 4,
-    slug: 'academy',
+    id: 'academy',
     name: '學院',
+    imageUrl: null,
     sortOrder: 1,
-    subcategories: [{ id: 9, slug: 'main', name: null, role: 'normal', baseSubcategoryId: null, sortOrder: 1, colors: ['red', 'blue'] }]
+    decorTypes: [{
+      id: 'academy-main',
+      name: null,
+      role: 'normal',
+      baseDecorTypeId: null,
+      sortOrder: 1,
+      variants: [
+        { id: 'academy-red', name: '紅', color: 'red', imageUrl: null, sortOrder: 1 },
+        { id: 'academy-blue', name: null, color: 'blue', imageUrl: null, sortOrder: 2 }
+      ]
+    }]
   }]
 }
 
@@ -39,17 +49,14 @@ function fakeServer() {
     for (const op of ops) {
       if (applied.has(op.opId)) continue
       applied.add(op.opId)
-      const k = `${op.subcategoryId}:${op.color}`
+      const k = op.variantId
       const c = rows.get(k) ?? { pot: 0, sprout: 0, decor: 0 }
       if (op.type === 'adjust') c[op.stage] += op.delta
       rows.set(k, c)
     }
     return Promise.resolve({
       rev,
-      progress: [...rows].map(([k, c]) => {
-        const [sub, color] = k.split(':')
-        return { subcategoryId: Number(sub), color: color as Op['color'], ...c, rev }
-      }),
+      progress: [...rows].map(([variantId, c]) => ({ variantId, ...c, rev })),
       unlocks: [],
       categories: []
     })
@@ -76,9 +83,9 @@ describe('progress store', () => {
   it('操作立即反映在畫面上（樂觀更新），並寫入 IndexedDB 佇列', async () => {
     const store = useProgressStore()
     await store.start(uid)
-    await store.adjust(9, 'red', 'pot', 2)
+    await store.adjust('academy-red', 'pot', 2)
 
-    expect(store.countsOf(9, 'red')).toEqual({ pot: 2, sprout: 0, decor: 0 })
+    expect(store.countsOf('academy-red')).toEqual({ pot: 2, sprout: 0, decor: 0 })
     expect(await loadQueue(uid)).toHaveLength(1)
   })
 
@@ -86,8 +93,8 @@ describe('progress store', () => {
     postOps.mockImplementation(fakeServer())
     const store = useProgressStore()
     await store.start(uid)
-    await store.adjust(9, 'red', 'pot', 2)
-    await store.adjust(9, 'red', 'pot', 1)
+    await store.adjust('academy-red', 'pot', 2)
+    await store.adjust('academy-red', 'pot', 1)
     await store.flush()
 
     expect(postOps).toHaveBeenCalledWith([
@@ -96,7 +103,7 @@ describe('progress store', () => {
     ])
     expect(store.queue).toHaveLength(0)
     expect(await loadQueue(uid)).toHaveLength(0)
-    expect(store.countsOf(9, 'red').pot).toBe(3)
+    expect(store.countsOf('academy-red').pot).toBe(3)
     expect(store.syncState).toBe('idle')
   })
 
@@ -104,7 +111,7 @@ describe('progress store', () => {
     postOps.mockRejectedValueOnce(new api.NetworkError('offline'))
     const store = useProgressStore()
     await store.start(uid)
-    await store.adjust(9, 'blue', 'decor', 1)
+    await store.adjust('academy-blue', 'decor', 1)
     await store.flush()
 
     expect(store.syncState).toBe('offline')
@@ -117,12 +124,12 @@ describe('progress store', () => {
     const reopened = useProgressStore()
     postOps.mockImplementation(fakeServer())
     await reopened.start(uid)
-    expect(reopened.countsOf(9, 'blue').decor).toBe(1)
+    expect(reopened.countsOf('academy-blue').decor).toBe(1)
     await reopened.flush()
     // start() 已在背景送出；同一分頁內的 flush 不會重複送出同一筆
-    expect(postOps.mock.calls.filter(([ops]) => ops.some(o => o.color === 'blue'))).toHaveLength(2)
+    expect(postOps.mock.calls.filter(([ops]) => ops.some(o => o.variantId === 'academy-blue'))).toHaveLength(2)
     expect(await loadQueue(uid)).toHaveLength(0)
-    expect(reopened.countsOf(9, 'blue').decor).toBe(1)
+    expect(reopened.countsOf('academy-blue').decor).toBe(1)
   })
 
   it('409 數量不足：只丟棄該筆、通知使用者，其餘重送', async () => {
@@ -134,9 +141,9 @@ describe('progress store', () => {
 
     const store = useProgressStore()
     await store.start(uid)
-    await store.adjust(9, 'red', 'pot', 1)
-    await store.advance(9, 'red', 'pot')
-    await store.adjust(9, 'red', 'decor', 1)
+    await store.adjust('academy-red', 'pot', 1)
+    await store.advance('academy-red', 'pot')
+    await store.adjust('academy-red', 'decor', 1)
     await store.flush()
 
     const retried = postOps.mock.calls.at(-1)![0]
@@ -149,7 +156,7 @@ describe('progress store', () => {
     postOps.mockRejectedValue(new api.ApiError(401, 'Not signed in', null))
     const store = useProgressStore()
     await store.start(uid)
-    await store.adjust(9, 'red', 'pot', 1)
+    await store.adjust('academy-red', 'pot', 1)
     await store.flush()
 
     expect(store.syncState).toBe('unauthorized')
@@ -159,9 +166,9 @@ describe('progress store', () => {
   it('達成完成條件時先在畫面上顯示解鎖（待同步）', async () => {
     const store = useProgressStore()
     await store.start(uid)
-    await store.adjust(9, 'red', 'decor', 1)
+    await store.adjust('academy-red', 'decor', 1)
     expect(store.categoryState(CATALOG.categories[0]!).complete).toBe(false)
-    await store.adjust(9, 'blue', 'decor', 1)
+    await store.adjust('academy-blue', 'decor', 1)
 
     const state = store.categoryState(CATALOG.categories[0]!)
     expect(state).toMatchObject({ complete: true, unlocked: true, unlockPending: true, completedNormals: 1 })
@@ -174,7 +181,7 @@ describe('progress store', () => {
     await store.start(uid)
     expect(fetchProgress).toHaveBeenLastCalledWith(undefined)
 
-    await store.adjust(9, 'red', 'pot', 1)
+    await store.adjust('academy-red', 'pot', 1)
     await store.flush()
     expect(fetchProgress).toHaveBeenLastCalledWith(5)
   })
@@ -183,7 +190,7 @@ describe('progress store', () => {
     postOps.mockImplementation(fakeServer())
     const store = useProgressStore()
     await store.start(uid)
-    await store.adjust(9, 'red', 'sprout', 4)
+    await store.adjust('academy-red', 'sprout', 4)
     await store.flush()
     await new Promise(r => setTimeout(r, 700)) // 等快照寫入
 
@@ -195,6 +202,6 @@ describe('progress store', () => {
     await reopened.start(uid)
 
     expect(reopened.syncState).toBe('offline')
-    expect(reopened.countsOf(9, 'red').sprout).toBe(4)
+    expect(reopened.countsOf('academy-red').sprout).toBe(4)
   })
 })
