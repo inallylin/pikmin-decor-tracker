@@ -2,7 +2,7 @@
 
 追蹤 Pikmin Bloom 飾品皮克敏的收集進度。需要多裝置同步、多使用者，進度一律存在後端。
 
-> **規格變更進行中**：資料庫、seed、shared、API 已改為 pikmin / RESTful 設計；主資料也已改為 types 格式（自動組成 variant id、移除 name、rock）；資料流改為完全線上（不做離線、`GET /api/pikmins` 不再有 since）。前端仍是舊的數量模型，目前無法使用（`apps/web` 的 typecheck 與測試會失敗）。待辦見文末「規格變更：程式碼待改」。
+> **規格變更進行中**：資料庫、seed、shared、API 已改為 pikmin / RESTful 設計；主資料也已改為 types 格式（自動組成 variant id、移除 name、rock）；資料流改為完全線上（不做離線、`GET /api/pikmins` 不再有 since）。前端仍是舊的數量模型，目前無法使用（`apps/web` 的 typecheck 與測試會失敗）。登入改為不使用 cookie 的 refresh / access token（見「登入」），程式尚未修改。待辦見文末「規格變更：程式碼待改」。
 
 ## 技術選型（已定案）
 
@@ -15,14 +15,15 @@
 | 資料庫 | PostgreSQL，Neon Free（新加坡區域） |
 | ORM | Drizzle（搭配 Neon serverless driver） |
 | 驗證 | Zod，schema 放在 `packages/shared`，前後端共用 |
-| 登入 | Google OAuth（`openid-client` v6）+ httpOnly / Secure / SameSite cookie session |
+| 登入 | Google OAuth（前端主導 PKCE，後端以 `openid-client` v6 換 token）+ refresh token（後端可撤銷）換短效 access JWT，以 `Authorization` header 傳送，不使用 cookie |
 | 圖片 | Cloudflare R2，手動上傳後把網址寫進 seed（開發用 `r2.dev`，正式環境改自訂網域） |
 | 套件管理 | pnpm workspace |
 | Lint | ESLint flat config（根目錄 `eslint.config.js`，全 monorepo 共用） |
 
 不使用 Fastify：Workers 不是 Node.js 環境。後端程式碼應保持可攜，日後可能搬到 Node 主機（Fly.io），避免依賴 Workers 專屬 API 到無法替換的程度。
 
-- 登入使用 `openid-client` 而非 Better Auth 等框架：只負責取得 Google 身分，`users`、`sessions` 維持本文件的設計。
+- 登入使用 `openid-client` 而非 Better Auth 等框架：只負責取得 Google 身分，`users`、`refresh_tokens` 維持本文件的設計。
+- 不使用 cookie：前後端不必同源、不受第三方 cookie 限制、免疫 CSRF，也方便日後其他 client 使用。代價是 token 由 JS 保存（XSS 風險，見「安全規則」）。
 - TypeScript 固定 6.x（`pnpm-workspace.yaml` overrides）：vue-tsc 尚不支援 TypeScript 7。
 
 ## 用語
@@ -67,9 +68,9 @@ seed/           主資料 YAML 與 seed 腳本
 
 ## 開發
 
-- 機密：`apps/api/.dev.vars`（`DATABASE_URL`、`GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET`）、`seed/.env`（`DATABASE_URL`）。修改 `.dev.vars` 後需重啟 wrangler。
+- 機密：`apps/api/.dev.vars`（`DATABASE_URL`、`GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET`、`JWT_SECRET`）、`seed/.env`（`DATABASE_URL`）。修改 `.dev.vars` 後需重啟 wrangler。
 - 啟動：`pnpm dev:api`（wrangler，:8787）、`pnpm dev:web`（Vite，:5173，`/api` 轉給 wrangler）。
-- 資料庫：草稿階段不使用 migration。改了 `apps/api/src/db/schema.ts` 後執行 `pnpm db:reset`：清空整個資料庫 → `drizzle-kit push` 依 schema 重建 → seed。所有資料（含使用者、session）都會刪除，需重新登入。只改主資料時執行 `pnpm seed` 即可。正式上線前再改回 migration。
+- 資料庫：草稿階段不使用 migration。改了 `apps/api/src/db/schema.ts` 後執行 `pnpm db:reset`：清空整個資料庫 → `drizzle-kit push` 依 schema 重建 → seed。所有資料（含使用者、refresh token）都會刪除，需重新登入。只改主資料時執行 `pnpm seed` 即可。正式上線前再改回 migration。
 - API smoke test：先 `pnpm dev:api`，再 `pnpm smoke`（`apps/api/scripts/smoke.ts`）。在資料庫建立暫時使用者並於結束時刪除，依賴 `seed/catalog.yaml` 的範例主資料；改了後端行為時一併更新。
 - 手動測試 API：`docs/insomnia.json`（說明見 `docs/insomnia.md`）。
 - 檢查：`pnpm lint`、`pnpm typecheck`、`pnpm test`。
@@ -230,11 +231,14 @@ CREATE TABLE users (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE TABLE sessions (
-  id TEXT PRIMARY KEY,            -- 隨機 token 的雜湊
+-- 一台裝置（一次登入）一筆；刪除資料列 = 撤銷，之後無法再換 access token
+CREATE TABLE refresh_tokens (
+  id TEXT PRIMARY KEY,            -- 隨機 token 的 SHA-256（資料庫外洩時無法直接使用）
   user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  expires_at TIMESTAMPTZ NOT NULL
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  last_used_at TIMESTAMPTZ NOT NULL DEFAULT now()   -- 每次換發更新；超過 90 天未使用即失效
 );
+CREATE INDEX ON refresh_tokens (user_id);
 
 CREATE TYPE pikmin_status AS ENUM ('pot', 'sprout', 'decor');
 
@@ -287,7 +291,7 @@ CREATE TABLE user_unlocks (
 - 寫入時等待伺服器回應（送出按鈕顯示讀取中），成功後以回應的 `pikmin` 與 `category.locked` 更新畫面；不做樂觀更新。
 - 送出失敗時保留表單內容並顯示錯誤：
   - 網路錯誤或 5xx：可按「重試」重送同一個請求（`POST` 沿用同一個 `id`）。
-  - 401：提示重新登入。
+  - 401：依「登入」的流程換發 access token 後重送一次；換發失敗則回到登入頁。
   - 409 `id_conflict`（重試建立時）：上次的請求其實已成功，關閉表單並重新取得列表。
   - 其他 409：依錯誤代碼顯示訊息，例如 `rare_pikmins_exist`：「更新導致稀有解鎖被取消，請先移除所有稀有 pikmin 再進行操作」。
   - 404 / 422：顯示錯誤並重新載入資料（可能是其他裝置已修改）。
@@ -306,12 +310,12 @@ CREATE TABLE user_unlocks (
 
 ## API
 
-路徑一律用複數名詞，集合與單筆共用（`/api/pikmins`、`/api/pikmins/:id`）。使用者一律從 session 取得，不放在路徑中；`/api/me` 只代表帳號本身。
+路徑一律用複數名詞，集合與單筆共用（`/api/pikmins`、`/api/pikmins/:id`）。使用者一律從 access token 取得，不放在路徑中；`/api/me` 只代表帳號本身。除了 `/api/auth/*` 與 `GET /api/categories`（未登入可用），其餘一律需要 `Authorization: Bearer <accessToken>`。
 
 ```
-GET    /api/auth/google?returnTo=/path  導向 Google 登入（PKCE、state、nonce 暫存於短效 cookie）
-GET    /api/auth/google/callback        登入完成：建立或更新 users、建立 session、導回前端
-POST   /api/auth/logout                 登出（刪除 session）
+POST   /api/auth/google                 { code, codeVerifier, nonce } → 建立或更新 users、建立 refresh token
+POST   /api/auth/refresh                { refreshToken } → 換發 access token
+POST   /api/auth/logout                 { refreshToken } → 刪除該 refresh token（204）
 GET    /api/me                          目前登入者（id、email、displayName）
 DELETE /api/me                          刪除帳號（連同所有資料）
 GET    /api/categories                  主資料與解鎖狀態（未登入時全部 locked）
@@ -349,23 +353,37 @@ type CategoriesResponse = {
 | 狀態碼 | 情況 | 回應 |
 |---|---|---|
 | 400 | 輸入驗證失敗 | `{ error: 'invalid_request', ... }` |
-| 401 | 未登入 | `{ error: 'unauthorized' }` |
+| 401 | 未帶 access token、無效或過期；refresh token 已撤銷或閒置過期 | `{ error: 'unauthorized' }` |
 | 404 | pikmin 不存在或已刪除（`PUT`、`DELETE`） | `{ error: 'not_found' }` |
 | 409 | `POST` 的 `id` 已存在（含已刪除、其他使用者的） | `{ error: 'id_conflict', message }` |
 | 409 | 會造成鎖回，但該 category 還有 rare pikmin | `{ error: 'rare_pikmins_exist', categoryId, pikminIds }` |
 | 409 | category 未解鎖時寫入 rare pikmin | `{ error: 'category_locked', categoryId }` |
 | 422 | 違反一致性規則，或 category / variant 不存在 | `{ error: 'unprocessable', message }` |
 
-登入相關：
-- 前端與 API 同源（開發時由 Vite proxy，正式環境預計由 Pages 轉送 `/api`），callback 網址為 `${WEB_ORIGIN}/api/auth/google/callback`。
-- session cookie 為 `sid`；`WEB_ORIGIN` 為 https 時改用 `__Host-sid` 並加上 Secure。session 有效 30 天。
+### 登入
+
+不使用任何 cookie。refresh token 由後端管理（可撤銷、可拒絕換發），access token 為短效 JWT。
+
+- access token：JWT（HS256，`JWT_SECRET`），只含 `sub`（userId）、`iat`、`exp`，效期 15 分鐘。後端只驗簽章與期限，不查資料庫；因此撤銷 refresh token 後，最晚在 access token 到期時被踢出。
+- refresh token：32 bytes 隨機字串（base64url），資料庫只存 SHA-256（`refresh_tokens`）。一次登入（一台裝置）一支，不輪替（避免多分頁同時換發互相作廢）。沒有絕對期限，`last_used_at` 超過 90 天即失效（換發時檢查並刪除）；每次換發更新 `last_used_at`。
+- 撤銷 = 刪除資料列：登出刪除該支；刪除帳號時連同刪除（cascade）。
+- Google 登入由前端主導（PKCE），伺服器不暫存登入狀態：
+  1. 前端產生 `code_verifier`、`state`、`nonce`，與 `returnTo` 一起存入 sessionStorage，導向 Google（scope `openid email profile`）。
+  2. Google 導回前端頁面 `${WEB_ORIGIN}/auth/callback`（Google Console 的 redirect URI），前端檢查 `state`。
+  3. 前端呼叫 `POST /api/auth/google { code, codeVerifier, nonce }`；後端以 client secret 換 token、驗證 id_token 與 nonce，建立或更新 `users`、建立 refresh token，回應 `{ accessToken, expiresIn, refreshToken }`。失敗回 401。
+  4. 前端清除 sessionStorage 的登入狀態，導向 `returnTo`（只接受站內相對路徑）。
+- `POST /api/auth/refresh` 回應 `{ accessToken, expiresIn }`。
+- 前端保存：refresh token 放 localStorage（重新整理、多分頁共用）；access token 只放記憶體，各分頁各自換發。
+- 前端換發時機：啟動時（有 refresh token 就先換）、到期前約 1 分鐘、API 回 401 時換發一次並重送原請求（`POST /api/pikmins` 沿用同一個 `id`，重送安全）。換發回 401 → 清除 token、回到登入頁。
 - 只儲存 Google 確認過（`email_verified`）的 email。
 
 ## 安全規則
 
-- `user_id` 一律從 session 取得，絕不從請求內容讀取。
+- `user_id` 一律從 access token 取得，絕不從請求內容讀取。
 - 所有輸入以 Zod 驗證。
-- 寫入類 API 加速率限制。
+- 寫入類 API 與 `POST /api/auth/*` 加速率限制。
+- token 由 JS 保存，XSS 即可偷走 refresh token：前端不使用 `v-html` 等插入未信任 HTML 的寫法，正式環境加上嚴格的 CSP。
+- 不使用 cookie，因此不需要 CSRF 防護；CORS 只允許 `WEB_ORIGIN`（不需 credentials）。
 - 提供帳號刪除（連同所有資料）。
 
 ## 主資料
@@ -466,11 +484,20 @@ categories:
 ## 待決定
 
 - 主資料完整內容（所有 category、variant 與圖片）
-- 正式環境的網域配置：前後端是否同源（Pages 轉送 `/api`，或改用跨站 cookie 與 CORS）、R2 圖片的自訂網域
+- 正式環境的網域配置：前後端是否同源（Pages 轉送 `/api`，或分開網域並開 CORS；登入不使用 cookie，兩者皆可）、R2 圖片的自訂網域
 
 ## 規格變更：程式碼待改
 
-pikmin 設計、主資料格式變更、改為完全線上的資料庫、seed、shared、API 已完成。剩下前端（下一輪討論介面後再改）：
+pikmin 設計、主資料格式變更、改為完全線上的資料庫、seed、shared、API 已完成。
+
+登入改為 token（見「登入」）：
+
+- 後端：`sessions` 改為 `refresh_tokens`；移除 cookie 相關程式（`middleware/session.ts`、`GET /api/auth/google`、callback）；新增 `POST /api/auth/google`、`/refresh`、改寫 `/logout`；middleware 改為驗證 `Authorization` 的 JWT；新增 `JWT_SECRET`。
+- Google Console 的 redirect URI 改為 `${WEB_ORIGIN}/auth/callback`。
+- 前端：PKCE 登入流程與 `/auth/callback` 頁面、token 保存與換發、API 呼叫帶 header 與 401 重送。
+- 更新 `scripts/smoke.ts`（改為直接建立 refresh token 或簽發 access token）與 `docs/insomnia.json`。
+
+剩下前端（下一輪討論介面後再改）：
 
 - 改用 `GET /api/categories`（ETag）、`GET /api/pikmins`、`POST` / `PUT` / `DELETE /api/pikmins`，依「前端資料流」的規則處理回應與錯誤碼。
 - 移除離線相關程式：IndexedDB（`lib/localdb.ts`、`idb` 套件）、寫入佇列與重試、Web Locks、BroadcastChannel、舊的 `stores/progress.ts`。
@@ -480,8 +507,8 @@ pikmin 設計、主資料格式變更、改為完全線上的資料庫、seed、
 
 ## 尚未實作
 
-- 寫入類 API 的速率限制
+- 寫入類 API 與 `POST /api/auth/*` 的速率限制
 - `GET /api/export`、`POST /api/import`、`DELETE /api/me`
-- 過期 session、已軟刪除一段時間的 pikmin 的定期清除（例如 Workers Cron Trigger）
-- pikmin 照片上傳（R2，`photo_key`）
-- session 使用中自動延長
+- 閒置過期的 refresh token、已軟刪除一段時間的 pikmin 的定期清除（例如 Workers Cron Trigger）
+- pikmin 照片上傳（R2，`photo_key`）：`<img>` 無法帶 `Authorization` header，私人照片需改用簽章網址
+- 裝置管理（列出、撤銷各裝置的 refresh token；`refresh_tokens` 已有所需欄位）
