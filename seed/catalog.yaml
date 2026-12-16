@@ -1,152 +1,230 @@
 # 主資料（範例內容，完整資料待補）。規則見 CLAUDE.md「主資料」。
-# - 所有層級一律明確寫出：category → types（decorType）→ variants
-# - id 全域唯一、只能用小寫英數字與連字號、一經使用永久不變
-# - 不可移除、不可搬移（variant 換 decorType、decorType 換 category）
+# - 結構：category（image_url）→ types（type、rare 必填）→ variants（color 必填、image_url）；image_url 沒有圖片時寫 ~
+# - variant id 自動組成 {categoryId}-{type}-{color}；同一個 type 內同色多款時，第二款起加 -2、-3
+#   （同色款只能加在最後，不可調整彼此的順序）
+# - type 不細分時寫 default；type 是 id 的一部分，一經使用不可改名
+# - 顯示文字不寫在這裡，由前端翻譯（category.<id>、type.<categoryId>.<type>、color.<code>）
+# - category id、type 只能用小寫英數字與連字號；id 全域唯一，不可移除、不可搬移（variant 換 category）
 # - 本目錄下所有 *.yaml 依檔名排序合併
 
-colors: [red, yellow, blue, purple, white, pink, gray, ice]
+colors: [red, yellow, blue, purple, white, pink, rock, ice]
 
 categories:
 
   - id: forest
-    name: 森林
+    image_url: ~
     types:
-      - id: forest-acorn
-        name: 橡栗
+      - type: acorn
+        rare: false
         variants:
-          - { id: forest-acorn-red, color: red, name: 紅 }
-          - { id: forest-acorn-yellow, color: yellow, name: 黃 }
-          - { id: forest-acorn-blue, color: blue, name: 藍 }
-          - { id: forest-acorn-purple, color: purple, name: 紫 }
-          - { id: forest-acorn-white, color: white, name: 白 }
-          - { id: forest-acorn-pink, color: pink, name: 粉 }
-          - { id: forest-acorn-gray, color: gray, name: 灰 }
-          - { id: forest-acorn-ice, color: ice, name: 冰 }
-      - id: forest-stag-beetle
-        name: 鍬形蟲
+          - color: red            # forest-acorn-red
+            image_url: ~
+          - color: yellow
+            image_url: ~
+          - color: blue
+            image_url: ~
+          - color: purple
+            image_url: ~
+          - color: white
+            image_url: ~
+          - color: pink
+            image_url: ~
+          - color: rock
+            image_url: ~
+          - color: ice
+            image_url: ~
+      - type: beetle
+        rare: false
         variants:
-          - { id: forest-stag-beetle-red, color: red, name: 紅 }
-          - { id: forest-stag-beetle-yellow, color: yellow, name: 黃 }
-          - { id: forest-stag-beetle-blue, color: blue, name: 藍 }
-          - { id: forest-stag-beetle-purple, color: purple, name: 紫 }
-          - { id: forest-stag-beetle-white, color: white, name: 白 }
-          - { id: forest-stag-beetle-pink, color: pink, name: 粉 }
-          - { id: forest-stag-beetle-gray, color: gray, name: 灰 }
-          - { id: forest-stag-beetle-ice, color: ice, name: 冰 }
-      - id: forest-rare-acorn
-        name: 稀有-橡栗
-        role: special
-        base: forest-acorn
+          - color: red
+            image_url: ~
+          - color: yellow
+            image_url: ~
+          - color: blue
+            image_url: ~
+          - color: purple
+            image_url: ~
+          - color: white
+            image_url: ~
+          - color: pink
+            image_url: ~
+          - color: rock
+            image_url: ~
+          - color: ice
+            image_url: ~
+      - type: rare-acorn
+        rare: true
         variants:
-          - { id: forest-rare-acorn-red, color: red, name: 紅 }
-          - { id: forest-rare-acorn-yellow, color: yellow, name: 黃 }
-          - { id: forest-rare-acorn-blue, color: blue, name: 藍 }
-          - { id: forest-rare-acorn-purple, color: purple, name: 紫 }
-          - { id: forest-rare-acorn-white, color: white, name: 白 }
-          - { id: forest-rare-acorn-pink, color: pink, name: 粉 }
-          - { id: forest-rare-acorn-gray, color: gray, name: 灰 }
-          - { id: forest-rare-acorn-ice, color: ice, name: 冰 }
-      - id: forest-rare-stag-beetle
-        name: 稀有-鍬形蟲
-        role: special
-        base: forest-stag-beetle
+          - color: red            # forest-rare-acorn-red
+            image_url: ~
+          - color: yellow
+            image_url: ~
+          - color: blue
+            image_url: ~
+          - color: purple
+            image_url: ~
+          - color: white
+            image_url: ~
+          - color: pink
+            image_url: ~
+          - color: rock
+            image_url: ~
+          - color: ice
+            image_url: ~
+      - type: rare-beetle
+        rare: true
         variants:
-          - { id: forest-rare-stag-beetle-red, color: red, name: 紅 }
-          - { id: forest-rare-stag-beetle-yellow, color: yellow, name: 黃 }
-          - { id: forest-rare-stag-beetle-blue, color: blue, name: 藍 }
-          - { id: forest-rare-stag-beetle-purple, color: purple, name: 紫 }
-          - { id: forest-rare-stag-beetle-white, color: white, name: 白 }
-          - { id: forest-rare-stag-beetle-pink, color: pink, name: 粉 }
-          - { id: forest-rare-stag-beetle-gray, color: gray, name: 灰 }
-          - { id: forest-rare-stag-beetle-ice, color: ice, name: 冰 }
+          - color: red
+            image_url: ~
+          - color: yellow
+            image_url: ~
+          - color: blue
+            image_url: ~
+          - color: purple
+            image_url: ~
+          - color: white
+            image_url: ~
+          - color: pink
+            image_url: ~
+          - color: rock
+            image_url: ~
+          - color: ice
+            image_url: ~
 
-  # 原本只有一個未命名的 decorType（bakery-main），遊戲更新後補上 name「法國麵包」並新增「糕點」；
-  # 兩者完成後只有「法國麵包」有 special。
+  # 完成後只有 rare-baguette；rare-pastry 遊戲尚未推出，推出後在此新增。
   - id: bakery
-    name: 麵包店
+    image_url: ~
     types:
-      - id: bakery-main
-        name: 法國麵包
+      - type: baguette
+        rare: false
         variants:
-          - { id: bakery-main-red, color: red, name: 紅 }
-          - { id: bakery-main-yellow, color: yellow, name: 黃 }
-          - { id: bakery-main-blue, color: blue, name: 藍 }
-          - { id: bakery-main-purple, color: purple, name: 紫 }
-          - { id: bakery-main-white, color: white, name: 白 }
-          - { id: bakery-main-pink, color: pink, name: 粉 }
-          - { id: bakery-main-gray, color: gray, name: 灰 }
-          - { id: bakery-main-ice, color: ice, name: 冰 }
-      - id: bakery-pastry
-        name: 糕點
+          - color: red            # bakery-baguette-red
+            image_url: ~
+          - color: yellow
+            image_url: ~
+          - color: blue
+            image_url: ~
+          - color: purple
+            image_url: ~
+          - color: white
+            image_url: ~
+          - color: pink
+            image_url: ~
+          - color: rock
+            image_url: ~
+          - color: ice
+            image_url: ~
+      - type: pastry
+        rare: false
         variants:
-          - { id: bakery-pastry-red, color: red, name: 紅 }
-          - { id: bakery-pastry-yellow, color: yellow, name: 黃 }
-          - { id: bakery-pastry-blue, color: blue, name: 藍 }
-          - { id: bakery-pastry-purple, color: purple, name: 紫 }
-          - { id: bakery-pastry-white, color: white, name: 白 }
-          - { id: bakery-pastry-pink, color: pink, name: 粉 }
-          - { id: bakery-pastry-gray, color: gray, name: 灰 }
-          - { id: bakery-pastry-ice, color: ice, name: 冰 }
-      - id: bakery-rare-baguette
-        name: 稀有-法國麵包
-        role: special
-        base: bakery-main
+          - color: red
+            image_url: ~
+          - color: yellow
+            image_url: ~
+          - color: blue
+            image_url: ~
+          - color: purple
+            image_url: ~
+          - color: white
+            image_url: ~
+          - color: pink
+            image_url: ~
+          - color: rock
+            image_url: ~
+          - color: ice
+            image_url: ~
+      - type: rare-baguette
+        rare: true
         variants:
-          - { id: bakery-rare-baguette-red, color: red, name: 紅 }
-          - { id: bakery-rare-baguette-yellow, color: yellow, name: 黃 }
-          - { id: bakery-rare-baguette-blue, color: blue, name: 藍 }
-          - { id: bakery-rare-baguette-purple, color: purple, name: 紫 }
-          - { id: bakery-rare-baguette-white, color: white, name: 白 }
-          - { id: bakery-rare-baguette-pink, color: pink, name: 粉 }
-          - { id: bakery-rare-baguette-gray, color: gray, name: 灰 }
-          - { id: bakery-rare-baguette-ice, color: ice, name: 冰 }
-      # 稀有-糕點：遊戲尚未推出，推出後在此新增（role: special, base: bakery-pastry）
+          - color: red
+            image_url: ~
+          - color: yellow
+            image_url: ~
+          - color: blue
+            image_url: ~
+          - color: purple
+            image_url: ~
+          - color: white
+            image_url: ~
+          - color: pink
+            image_url: ~
+          - color: rock
+            image_url: ~
+          - color: ice
+            image_url: ~
 
+  # 不細分：default。七色，缺 ice。
   - id: sushi
-    name: 壽司餐廳
+    image_url: ~
     types:
-      - id: sushi-main
+      - type: default
+        rare: false
         variants:
-          - { id: sushi-main-red, color: red, name: 紅 }
-          - { id: sushi-main-yellow, color: yellow, name: 黃 }
-          - { id: sushi-main-blue, color: blue, name: 藍 }
-          - { id: sushi-main-purple, color: purple, name: 紫 }
-          - { id: sushi-main-white, color: white, name: 白 }
-          - { id: sushi-main-pink, color: pink, name: 粉 }
-          - { id: sushi-main-gray, color: gray, name: 灰 }
+          - color: red            # sushi-default-red
+            image_url: ~
+          - color: yellow
+            image_url: ~
+          - color: blue
+            image_url: ~
+          - color: purple
+            image_url: ~
+          - color: white
+            image_url: ~
+          - color: pink
+            image_url: ~
+          - color: rock
+            image_url: ~
 
   - id: academy
-    name: 學院
+    image_url: ~
     types:
-      - id: academy-main
+      - type: default
+        rare: false
         variants:
-          - { id: academy-main-red, color: red, name: 紅 }
-          - { id: academy-main-yellow, color: yellow, name: 黃 }
-          - { id: academy-main-blue, color: blue, name: 藍 }
+          - color: red
+            image_url: ~
+          - color: yellow
+            image_url: ~
+          - color: blue
+            image_url: ~
 
+  # 三款都是藍色：同色序號依出現順序。
   - id: weather-rainy
-    name: 雨天
+    image_url: ~
     types:
-      - id: weather-rainy-main
+      - type: default
+        rare: false
         variants:
-          - { id: rainy-a, color: blue, name: 款式A }
-          - { id: rainy-b, color: blue, name: 款式B }
-          - { id: rainy-c, color: blue, name: 款式C }
+          - color: blue           # weather-rainy-default-blue
+            image_url: ~
+          - color: blue           # weather-rainy-default-blue-2
+            # FIXME: 暫時作為範例，未來改成自己的 host url
+            image_url: https://pikmin.wiki.gallery/images/thumb/3/3e/Decor_Blue_Leaf_Hat_2.png/93px-Decor_Blue_Leaf_Hat_2.png
+          - color: blue           # weather-rainy-default-blue-3
+            image_url: ~
 
   - id: electronics
-    name: 電器行
+    image_url: ~
     types:
-      - id: electronics-battery
-        name: 電池
+      - type: battery
+        rare: false
         variants:
-          - { id: battery-1, color: yellow, name: 電池1 }
-          - { id: battery-2, color: yellow, name: 電池2 }
-          - { id: battery-3, color: yellow, name: 電池3 }
-          - { id: battery-4, color: yellow, name: 電池4 }
-          - { id: battery-5, color: yellow, name: 電池5 }
-          - { id: battery-6, color: yellow, name: 電池6 }
-      - id: electronics-fairy-lights
-        name: 仙女燈
+          - color: yellow         # electronics-battery-yellow
+            image_url: ~
+          - color: yellow         # electronics-battery-yellow-2
+            image_url: ~
+          - color: yellow
+            image_url: ~
+          - color: yellow
+            image_url: ~
+          - color: yellow
+            image_url: ~
+          - color: yellow         # electronics-battery-yellow-6
+            image_url: ~
+      - type: fairy-lights
+        rare: false
         variants:
-          - { id: fairy-lights-1, color: yellow, name: 仙女燈1 }
-          - { id: fairy-lights-2, color: yellow, name: 仙女燈2 }
+          - color: yellow         # electronics-fairy-lights-yellow
+            image_url: ~
+          - color: yellow         # electronics-fairy-lights-yellow-2
+            image_url: ~

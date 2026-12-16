@@ -1,0 +1,616 @@
+{
+  "_type": "export",
+  "__export_format": 4,
+  "__export_source": "pikmin-decor-tracker",
+  "resources": [
+    {
+      "_id": "wrk_pikmin",
+      "_type": "workspace",
+      "parentId": null,
+      "name": "pikmin-decor-tracker API",
+      "description": "皮克敏飾品收藏追蹤器後端。使用前先在瀏覽器登入，把 cookie sid 的值貼到環境變數 sid（見 docs/insomnia.md）。",
+      "scope": "collection"
+    },
+    {
+      "_id": "env_pikmin_base",
+      "_type": "environment",
+      "parentId": "wrk_pikmin",
+      "name": "Base Environment",
+      "data": {},
+      "isPrivate": false
+    },
+    {
+      "_id": "env_pikmin_local",
+      "_type": "environment",
+      "parentId": "env_pikmin_base",
+      "name": "local (wrangler)",
+      "isPrivate": false,
+      "data": {
+        "base_url": "http://localhost:8787",
+        "sid": "",
+        "pikmin_id": "6f1c2a4e-0b7d-4c3e-9a51-2d8e7f3b9c01",
+        "pikmin_id_rainy": "0d9b6c3a-5e2f-4a17-8c4d-1b7e9f2a6c02",
+        "pikmin_id_walk": "a3e5f7c9-2b4d-4f6a-9c8e-7d1b3f5a0c03",
+        "etag": ""
+      }
+    },
+    {
+      "_id": "fld_auth",
+      "_type": "request_group",
+      "parentId": "wrk_pikmin",
+      "name": "auth",
+      "description": ""
+    },
+    {
+      "_id": "req_01",
+      "_type": "request",
+      "parentId": "fld_auth",
+      "name": "Google 登入（請用瀏覽器開）",
+      "method": "GET",
+      "url": "{{ _.base_url }}/api/auth/google?returnTo=/",
+      "headers": [],
+      "description": "OAuth 需要瀏覽器完成。登入後在瀏覽器 DevTools → Application → Cookies 複製 sid 的值，貼到環境變數 sid。",
+      "metaSortKey": 1,
+      "body": {},
+      "parameters": [],
+      "authentication": {}
+    },
+    {
+      "_id": "req_02",
+      "_type": "request",
+      "parentId": "fld_auth",
+      "name": "登出",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/auth/logout",
+      "headers": [
+        {
+          "name": "Cookie",
+          "value": "sid={{ _.sid }}"
+        }
+      ],
+      "description": "",
+      "metaSortKey": 2,
+      "body": {},
+      "parameters": [],
+      "authentication": {}
+    },
+    {
+      "_id": "fld_me",
+      "_type": "request_group",
+      "parentId": "wrk_pikmin",
+      "name": "me",
+      "description": ""
+    },
+    {
+      "_id": "req_03",
+      "_type": "request",
+      "parentId": "fld_me",
+      "name": "目前登入者",
+      "method": "GET",
+      "url": "{{ _.base_url }}/api/me",
+      "headers": [
+        {
+          "name": "Cookie",
+          "value": "sid={{ _.sid }}"
+        }
+      ],
+      "description": "",
+      "metaSortKey": 3,
+      "body": {},
+      "parameters": [],
+      "authentication": {}
+    },
+    {
+      "_id": "req_04",
+      "_type": "request",
+      "parentId": "fld_me",
+      "name": "刪除帳號（尚未實作，501）",
+      "method": "DELETE",
+      "url": "{{ _.base_url }}/api/me",
+      "headers": [
+        {
+          "name": "Cookie",
+          "value": "sid={{ _.sid }}"
+        }
+      ],
+      "description": "",
+      "metaSortKey": 4,
+      "body": {},
+      "parameters": [],
+      "authentication": {}
+    },
+    {
+      "_id": "fld_categories",
+      "_type": "request_group",
+      "parentId": "wrk_pikmin",
+      "name": "categories",
+      "description": ""
+    },
+    {
+      "_id": "req_05",
+      "_type": "request",
+      "parentId": "fld_categories",
+      "name": "categories（未登入，全部 locked）",
+      "method": "GET",
+      "url": "{{ _.base_url }}/api/categories",
+      "headers": [],
+      "description": "",
+      "metaSortKey": 5,
+      "body": {},
+      "parameters": [],
+      "authentication": {}
+    },
+    {
+      "_id": "req_06",
+      "_type": "request",
+      "parentId": "fld_categories",
+      "name": "categories（登入）",
+      "method": "GET",
+      "url": "{{ _.base_url }}/api/categories",
+      "headers": [
+        {
+          "name": "Cookie",
+          "value": "sid={{ _.sid }}"
+        }
+      ],
+      "description": "回應標頭的 ETag 可貼到環境變數 etag，再用下一個請求測 304。",
+      "metaSortKey": 6,
+      "body": {},
+      "parameters": [],
+      "authentication": {}
+    },
+    {
+      "_id": "req_07",
+      "_type": "request",
+      "parentId": "fld_categories",
+      "name": "categories（If-None-Match → 304）",
+      "method": "GET",
+      "url": "{{ _.base_url }}/api/categories",
+      "headers": [
+        {
+          "name": "Cookie",
+          "value": "sid={{ _.sid }}"
+        },
+        {
+          "name": "If-None-Match",
+          "value": "{{ _.etag }}"
+        }
+      ],
+      "description": "",
+      "metaSortKey": 7,
+      "body": {},
+      "parameters": [],
+      "authentication": {}
+    },
+    {
+      "_id": "fld_pikmins",
+      "_type": "request_group",
+      "parentId": "wrk_pikmin",
+      "name": "pikmins",
+      "description": "POST 的 id 不可重複：已存在（含已刪除）回 409 id_conflict，要再建立請換新的 pikmin_id 或改用 {% uuid 'v4' %}。PUT 整筆取代，省略的欄位回到預設值。"
+    },
+    {
+      "_id": "req_08",
+      "_type": "request",
+      "parentId": "fld_pikmins",
+      "name": "列表（全部未刪除）",
+      "method": "GET",
+      "url": "{{ _.base_url }}/api/pikmins",
+      "headers": [
+        {
+          "name": "Cookie",
+          "value": "sid={{ _.sid }}"
+        }
+      ],
+      "description": "",
+      "metaSortKey": 8,
+      "body": {},
+      "parameters": [],
+      "authentication": {}
+    },
+    {
+      "_id": "req_10",
+      "_type": "request",
+      "parentId": "fld_pikmins",
+      "name": "建立：森林紅橡栗盆（帶 variant）",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/pikmins",
+      "headers": [
+        {
+          "name": "Cookie",
+          "value": "sid={{ _.sid }}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "description": "color 由 variant 回寫。",
+      "metaSortKey": 10,
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"id\": \"{{ _.pikmin_id }}\",\n  \"categoryId\": \"forest\",\n  \"variantId\": \"forest-acorn-red\",\n  \"status\": \"pot\",\n  \"name\": \"\",\n  \"location\": \"\",\n  \"remark\": \"\",\n  \"foundAt\": \"{% now 'iso-8601', '' %}\"\n}"
+      },
+      "parameters": [],
+      "authentication": {}
+    },
+    {
+      "_id": "req_11",
+      "_type": "request",
+      "parentId": "fld_pikmins",
+      "name": "更新：變成裝飾並野放",
+      "method": "PUT",
+      "url": "{{ _.base_url }}/api/pikmins/{{ _.pikmin_id }}",
+      "headers": [
+        {
+          "name": "Cookie",
+          "value": "sid={{ _.sid }}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "description": "",
+      "metaSortKey": 11,
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"variantId\": \"forest-acorn-red\",\n  \"status\": \"decor\",\n  \"name\": \"小紅\",\n  \"location\": \"公園\",\n  \"remark\": \"\",\n  \"foundAt\": \"{% now 'iso-8601', '' %}\",\n  \"releasedAt\": \"{% now 'iso-8601', '' %}\"\n}"
+      },
+      "parameters": [],
+      "authentication": {}
+    },
+    {
+      "_id": "req_12",
+      "_type": "request",
+      "parentId": "fld_pikmins",
+      "name": "刪除（軟刪除，重複刪除回 404）",
+      "method": "DELETE",
+      "url": "{{ _.base_url }}/api/pikmins/{{ _.pikmin_id }}",
+      "headers": [
+        {
+          "name": "Cookie",
+          "value": "sid={{ _.sid }}"
+        }
+      ],
+      "description": "",
+      "metaSortKey": 12,
+      "body": {},
+      "parameters": [],
+      "authentication": {}
+    },
+    {
+      "_id": "req_13",
+      "_type": "request",
+      "parentId": "fld_pikmins",
+      "name": "建立：雨天盆（只知道顏色）",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/pikmins",
+      "headers": [
+        {
+          "name": "Cookie",
+          "value": "sid={{ _.sid }}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "description": "",
+      "metaSortKey": 13,
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"id\": \"{{ _.pikmin_id_rainy }}\",\n  \"categoryId\": \"weather-rainy\",\n  \"color\": \"blue\",\n  \"status\": \"pot\",\n  \"foundAt\": \"{% now 'iso-8601', '' %}\"\n}"
+      },
+      "parameters": [],
+      "authentication": {}
+    },
+    {
+      "_id": "req_14",
+      "_type": "request",
+      "parentId": "fld_pikmins",
+      "name": "更新：雨天變裝飾（指定第二款）",
+      "method": "PUT",
+      "url": "{{ _.base_url }}/api/pikmins/{{ _.pikmin_id_rainy }}",
+      "headers": [
+        {
+          "name": "Cookie",
+          "value": "sid={{ _.sid }}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "description": "",
+      "metaSortKey": 14,
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"variantId\": \"weather-rainy-default-blue-2\",\n  \"status\": \"decor\",\n  \"foundAt\": \"{% now 'iso-8601', '' %}\"\n}"
+      },
+      "parameters": [],
+      "authentication": {}
+    },
+    {
+      "_id": "req_15",
+      "_type": "request",
+      "parentId": "fld_pikmins",
+      "name": "建立：萬步盆（只有 category）",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/pikmins",
+      "headers": [
+        {
+          "name": "Cookie",
+          "value": "sid={{ _.sid }}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "description": "",
+      "metaSortKey": 15,
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"id\": \"{{ _.pikmin_id_walk }}\",\n  \"categoryId\": \"forest\",\n  \"status\": \"pot\",\n  \"foundAt\": \"{% now 'iso-8601', '' %}\"\n}"
+      },
+      "parameters": [],
+      "authentication": {}
+    },
+    {
+      "_id": "fld_errors",
+      "_type": "request_group",
+      "parentId": "wrk_pikmin",
+      "name": "錯誤情境",
+      "description": ""
+    },
+    {
+      "_id": "req_16",
+      "_type": "request",
+      "parentId": "fld_errors",
+      "name": "400：id 不是 uuid",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/pikmins",
+      "headers": [
+        {
+          "name": "Cookie",
+          "value": "sid={{ _.sid }}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "description": "",
+      "metaSortKey": 16,
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"id\": \"not-a-uuid\",\n  \"categoryId\": \"forest\",\n  \"status\": \"pot\",\n  \"foundAt\": \"{% now 'iso-8601', '' %}\"\n}"
+      },
+      "parameters": [],
+      "authentication": {}
+    },
+    {
+      "_id": "req_17",
+      "_type": "request",
+      "parentId": "fld_errors",
+      "name": "401：未登入",
+      "method": "GET",
+      "url": "{{ _.base_url }}/api/pikmins",
+      "headers": [],
+      "description": "",
+      "metaSortKey": 17,
+      "body": {},
+      "parameters": [],
+      "authentication": {}
+    },
+    {
+      "_id": "req_18",
+      "_type": "request",
+      "parentId": "fld_errors",
+      "name": "404：不存在的 pikmin",
+      "method": "PUT",
+      "url": "{{ _.base_url }}/api/pikmins/00000000-0000-4000-8000-000000000000",
+      "headers": [
+        {
+          "name": "Cookie",
+          "value": "sid={{ _.sid }}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "description": "",
+      "metaSortKey": 18,
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"status\": \"pot\",\n  \"foundAt\": \"{% now 'iso-8601', '' %}\"\n}"
+      },
+      "parameters": [],
+      "authentication": {}
+    },
+    {
+      "_id": "req_19",
+      "_type": "request",
+      "parentId": "fld_errors",
+      "name": "409 category_locked：未解鎖時建立 rare",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/pikmins",
+      "headers": [
+        {
+          "name": "Cookie",
+          "value": "sid={{ _.sid }}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "description": "",
+      "metaSortKey": 19,
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"id\": \"{% uuid 'v4' %}\",\n  \"categoryId\": \"forest\",\n  \"variantId\": \"forest-rare-acorn-red\",\n  \"status\": \"pot\",\n  \"foundAt\": \"{% now 'iso-8601', '' %}\"\n}"
+      },
+      "parameters": [],
+      "authentication": {}
+    },
+    {
+      "_id": "req_20",
+      "_type": "request",
+      "parentId": "fld_errors",
+      "name": "422：variant 不屬於 category",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/pikmins",
+      "headers": [
+        {
+          "name": "Cookie",
+          "value": "sid={{ _.sid }}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "description": "",
+      "metaSortKey": 20,
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"id\": \"{% uuid 'v4' %}\",\n  \"categoryId\": \"sushi\",\n  \"variantId\": \"forest-acorn-red\",\n  \"status\": \"pot\",\n  \"foundAt\": \"{% now 'iso-8601', '' %}\"\n}"
+      },
+      "parameters": [],
+      "authentication": {}
+    },
+    {
+      "_id": "req_21",
+      "_type": "request",
+      "parentId": "fld_errors",
+      "name": "422：顏色與 variant 不一致",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/pikmins",
+      "headers": [
+        {
+          "name": "Cookie",
+          "value": "sid={{ _.sid }}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "description": "",
+      "metaSortKey": 21,
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"id\": \"{% uuid 'v4' %}\",\n  \"categoryId\": \"forest\",\n  \"variantId\": \"forest-acorn-red\",\n  \"color\": \"blue\",\n  \"status\": \"pot\",\n  \"foundAt\": \"{% now 'iso-8601', '' %}\"\n}"
+      },
+      "parameters": [],
+      "authentication": {}
+    },
+    {
+      "_id": "req_22",
+      "_type": "request",
+      "parentId": "fld_errors",
+      "name": "422：壽司沒有冰色",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/pikmins",
+      "headers": [
+        {
+          "name": "Cookie",
+          "value": "sid={{ _.sid }}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "description": "",
+      "metaSortKey": 22,
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"id\": \"{% uuid 'v4' %}\",\n  \"categoryId\": \"sushi\",\n  \"color\": \"ice\",\n  \"status\": \"pot\",\n  \"foundAt\": \"{% now 'iso-8601', '' %}\"\n}"
+      },
+      "parameters": [],
+      "authentication": {}
+    },
+    {
+      "_id": "req_23",
+      "_type": "request",
+      "parentId": "fld_errors",
+      "name": "422：裝飾沒有 variant",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/pikmins",
+      "headers": [
+        {
+          "name": "Cookie",
+          "value": "sid={{ _.sid }}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "description": "",
+      "metaSortKey": 23,
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"id\": \"{% uuid 'v4' %}\",\n  \"categoryId\": \"academy\",\n  \"color\": \"red\",\n  \"status\": \"decor\",\n  \"foundAt\": \"{% now 'iso-8601', '' %}\"\n}"
+      },
+      "parameters": [],
+      "authentication": {}
+    },
+    {
+      "_id": "fld_transfer",
+      "_type": "request_group",
+      "parentId": "wrk_pikmin",
+      "name": "export / import（尚未實作，501）",
+      "description": ""
+    },
+    {
+      "_id": "req_24",
+      "_type": "request",
+      "parentId": "fld_transfer",
+      "name": "匯出",
+      "method": "GET",
+      "url": "{{ _.base_url }}/api/export",
+      "headers": [
+        {
+          "name": "Cookie",
+          "value": "sid={{ _.sid }}"
+        }
+      ],
+      "description": "",
+      "metaSortKey": 24,
+      "body": {},
+      "parameters": [],
+      "authentication": {}
+    },
+    {
+      "_id": "req_25",
+      "_type": "request",
+      "parentId": "fld_transfer",
+      "name": "匯入",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/import",
+      "headers": [
+        {
+          "name": "Cookie",
+          "value": "sid={{ _.sid }}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "description": "",
+      "metaSortKey": 25,
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"format\": \"pikmin-decor-tracker\",\n  \"version\": 3,\n  \"exportedAt\": \"{% now 'iso-8601', '' %}\",\n  \"pikmins\": []\n}"
+      },
+      "parameters": [],
+      "authentication": {}
+    }
+  ]
+}

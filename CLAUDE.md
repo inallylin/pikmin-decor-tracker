@@ -2,7 +2,7 @@
 
 追蹤 Pikmin Bloom 飾品皮克敏的收集進度。需要多裝置同步、多使用者，進度一律存在後端。
 
-> **規格變更進行中**：進度已改為逐隻記錄的 pikmin、移除 decorType（改為 variant 的 `type` / `rare`）、API 改為 RESTful，但程式碼仍是舊設計。待辦清單見文末「規格變更：程式碼待改」。
+> **規格變更進行中**：資料庫、seed、shared、API 已改為 pikmin / RESTful 設計；主資料也已改為 types 格式（自動組成 variant id、移除 name、rock）；資料流改為完全線上（不做離線、`GET /api/pikmins` 不再有 since）。前端仍是舊的數量模型，目前無法使用（`apps/web` 的 typecheck 與測試會失敗）。待辦見文末「規格變更：程式碼待改」。
 
 ## 技術選型（已定案）
 
@@ -11,7 +11,6 @@
 | 前端 | Vue 3 + TypeScript，部署於 Cloudflare Pages |
 | UI 元件 | Naive UI（個別 import，不用自動 import 外掛） |
 | 前端狀態 | Pinia |
-| 離線佇列 | IndexedDB（`idb`） |
 | 後端 | Hono（TypeScript），部署於 Cloudflare Workers Free |
 | 資料庫 | PostgreSQL，Neon Free（新加坡區域） |
 | ORM | Drizzle（搭配 Neon serverless driver） |
@@ -34,14 +33,15 @@
 |---|---|---|---|
 | category | `categories` | `categories` | `Category` |
 | variant | `variants` | `variants` | `Variant` |
-| type（variant 的分組名稱） | `type` | `variants.type` | `Variant.type` |
-| rare（稀有 variant） | `rare` | `variants.rare` | `Variant.rare` |
+| type（variant 的分組 key） | `types[].type` | `variants.type` | `Variant.type` |
+| rare（稀有 variant） | `types[].rare` | `variants.rare` | `Variant.rare` |
 | pikmin（使用者擁有的一隻） | — | `pikmins` | `Pikmin` |
 | pikmin 的階段 | — | `pikmin_status`：`pot` / `sprout` / `decor` | `PikminStatus` |
 
 - `decor` 專指 pikmin 的第三階段（裝飾），不可用來稱呼 variant；指向 variant 的欄位一律叫 `variantId`。
-- `type` 只是顯示用的分組文字（例如「橡栗」「稀有-橡栗」），不是實體、沒有 id。舊設計的 decorType 已移除。
+- `type` 是 variant 的分組 key（例如 `acorn`、`rare-acorn`、`default`），不是實體、沒有獨立的表；它是 variant id 的一部分，也是翻譯 key。舊設計的 decorType 已移除。
 - 不用 `style` 稱呼 variant（Vue 的 `style` 屬性不能當 prop 名稱）。
+- 主資料不存顯示文字（category、type、顏色的名稱），一律由前端翻譯處理（見「翻譯」）。
 
 ## 程式碼慣例
 
@@ -49,19 +49,18 @@
 - `apps/web/src` 一律以 `@/` 絕對路徑 import，禁止 `./`、`../`（ESLint 強制）。
 - `apps/api` 的 tsconfig 分為 `tsconfig.app.json`（Worker，無 Node 型別）與 `tsconfig.node.json`（`drizzle.config.ts`）。
 - 服務層（`apps/api/src/services`）不依賴 HTTP 框架，以錯誤類別表示失敗，由 `app.onError` 統一轉成狀態碼。
-- 寫入 IndexedDB 前一律轉成純資料（Vue reactive Proxy 無法 structured clone），集中在 `apps/web/src/lib/localdb.ts` 處理。
 
 ## 專案結構
 
 ```
 apps/web        Vue 前端
-  src/stores      Pinia store（auth、categories、pikmin 同步引擎）
-  src/lib         IndexedDB 存取、樂觀更新的純函式
+  src/stores      Pinia store（auth、categories、pikmins）
+  src/lib         API 呼叫與純函式
   src/components  元件；src/pages 頁面
 apps/api        Hono 後端（Workers）
   src/routes      路由（只負責驗證輸入與開交易）
   src/services    商業邏輯（pikmin、解鎖）與錯誤類別
-  drizzle/        migration（由 schema 產生）
+  scripts/        db-reset（重建資料庫）、smoke（API smoke test）
 packages/shared Zod schema、型別、顏色常數、完成判定
 seed/           主資料 YAML 與 seed 腳本
 ```
@@ -70,50 +69,62 @@ seed/           主資料 YAML 與 seed 腳本
 
 - 機密：`apps/api/.dev.vars`（`DATABASE_URL`、`GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET`）、`seed/.env`（`DATABASE_URL`）。修改 `.dev.vars` 後需重啟 wrangler。
 - 啟動：`pnpm dev:api`（wrangler，:8787）、`pnpm dev:web`（Vite，:5173，`/api` 轉給 wrangler）。
-- 資料庫：`pnpm db:generate`（改 schema 後產生 migration）、`pnpm db:migrate`、`pnpm seed`。
+- 資料庫：草稿階段不使用 migration。改了 `apps/api/src/db/schema.ts` 後執行 `pnpm db:reset`：清空整個資料庫 → `drizzle-kit push` 依 schema 重建 → seed。所有資料（含使用者、session）都會刪除，需重新登入。只改主資料時執行 `pnpm seed` 即可。正式上線前再改回 migration。
+- API smoke test：先 `pnpm dev:api`，再 `pnpm smoke`（`apps/api/scripts/smoke.ts`）。在資料庫建立暫時使用者並於結束時刪除，依賴 `seed/catalog.yaml` 的範例主資料；改了後端行為時一併更新。
+- 手動測試 API：`docs/insomnia.json`（說明見 `docs/insomnia.md`）。
 - 檢查：`pnpm lint`、`pnpm typecheck`、`pnpm test`。
 
 ## 領域規則
 
 - 兩層結構：category → variant，深度固定不擴充。
   - 一個 category 有一到多個 variant；variant 是最小收集單位（圖鑑的一格）。
-  - variant 以 `type`（可為 NULL 的文字）分組顯示，例如森林的「橡栗」「鍬形蟲」。遊戲中沒有細分的 category（例如壽司餐廳）`type` 為 NULL。
-  - `rare = true` 的 variant 是 category 完成後解鎖的稀有款式，例如「稀有-橡栗」。一個 category 可以有零到多個。
-- 皮克敏顏色固定 8 種：紅 red、黃 yellow、藍 blue、紫 purple、白 white、粉 pink、灰 gray、冰 ice。
+  - variant 以 `type` 分組，例如森林的 `acorn`、`beetle`。`type` 必填，只能用小寫英數字與連字號；遊戲中沒有細分的 category（例如壽司餐廳）寫 `default`。
+  - 同一個 type 內的 variant 的 `rare` 一致。`rare = true` 的 type 是 category 完成後解鎖的稀有款式，例如 `rare-acorn`。一個 category 可以有零到多個 rare type。
+- 皮克敏顏色固定 8 種：red、yellow、blue、purple、white、pink、rock、ice。
 - 每個 variant 恰有一個顏色。同一個 category（或同一個 type）內可以有多個同色 variant，也可以缺某些顏色。
-- variant 的 `name` 是可為 NULL 的短文字，不做任何檢查。
+- 顯示文字（category、type、顏色的名稱）不存在主資料中，由前端依 id 與語系翻譯（見「翻譯」）。
 - 進度以 pikmin 逐隻記錄，見下方「pikmin」。
 
 ### 範例
 
-- 森林：type「橡栗」「鍬形蟲」各有八色各一款；完成後解鎖 rare 的「稀有-橡栗」「稀有-鍬形蟲」。
-- 麵包店：type「法國麵包」「糕點」；完成後只有 rare 的「稀有-法國麵包」，目前沒有「稀有-糕點」。原本沒有細分（`type` 為 NULL），遊戲更新後才拆成兩組（見主資料範例）。
-- 壽司餐廳：`type` 為 NULL，七款各一色（缺冰）。
-- 學院：`type` 為 NULL，三款（紅、黃、藍）。
-- 雨天：`type` 為 NULL，三款都是藍色。
-- 公園：type「三葉草」「四葉草」。
-- 電器行：type「電池」六款、「仙女燈」兩款，全部是黃色。
+- 森林：type `acorn`、`beetle` 各有八色各一款；完成後解鎖 rare 的 `rare-acorn`、`rare-beetle`。
+- 麵包店：type `baguette`、`pastry`；完成後只有 rare 的 `rare-baguette`，目前沒有 `rare-pastry`。
+- 壽司餐廳：`default`，七款各一色（缺冰）。
+- 學院：`default`，三款（紅、黃、藍）。
+- 雨天：`default`，三款都是藍色。
+- 公園：type `clover`、`four-leaf-clover`。
+- 電器行：type `battery` 六款、`fairy-lights` 兩款，全部是黃色。
 
 ### 主資料會隨遊戲更新變動
 
 以下情況都只需修改 seed，不改 schema：
 
-- 新增 category、variant（包含新增 rare variant，例如麵包店日後追加「稀有-糕點」）。
-- 修改 category 的 name、圖片；修改 variant 的 type、rare、顏色、name、圖片。
-- 調整任何一層的順序。
+- 新增 category、type、variant（包含新增 rare type，例如麵包店日後追加 `rare-pastry`）。同色 variant 只能加在該 type 的同色款之後（見「主資料」的 id 規則）。
+- 修改 category 的圖片；修改 type 的 rare；修改 variant 的顏色、圖片。
+- 調整 category、type 的順序，以及 type 內不同色 variant 的順序。
 
 不允許（seed 報錯，交由人工處理）：
 
-- 修改任何 id。
+- 修改任何 id（包含修改 type：type 是 variant id 的一部分）。
 - 移除 category 或 variant。
 - 把 variant 搬到其他 category。
 
+`type` 一經使用就不再改名：遊戲更新把原本沒有細分的 category 拆成多組時（例如麵包店原本不細分，更新後拆成 Baguette 與糕點），原本的 `default` 保留，只調整前端的顯示文字，使用者進度因此不受影響。真的無法相容時再另行討論。
+
 ### 分組顯示
 
-- variant 依 `type` 分組，組的順序依該組第一個 variant 的順序；`type` 為 NULL 的 variant 不顯示組名。
+- variant 依 `type` 分組，組的順序依 YAML 中 type 的順序。
 - 非 rare 的組在前，rare 的組另外顯示在「稀有」區塊。
-- category 中所有非 rare variant 的 `type` 都是同一個值（或都是 NULL）時，直接展開，不顯示組名。
-- 遊戲更新時，原本沒有細分的 category 可能被拆成多組：在 seed 中替原本的 variant 補上 `type`，id 不變，使用者進度保留。
+- category 中只有一個非 rare 的 type 時，直接展開，不顯示組名。
+
+### 翻譯
+
+- 前端提供 en / zh 兩種語系，翻譯檔放在前端，以 id 取得顯示文字：
+  - category：`category.<categoryId>`
+  - type：`type.<categoryId>.<type>`
+  - 顏色：`color.<colorCode>`
+- variant 的顯示文字由「type 名稱 + 顏色名稱」組成；同一個 type 內同色有多款時加上序號。
+- 主資料新增 category 或 type 時，同時補上前端翻譯；缺翻譯時退回顯示 id。
 
 ### pikmin
 
@@ -136,7 +147,8 @@ seed/           主資料 YAML 與 seed 腳本
   - `variantId` 有值時，`color` 只能透過更換 variant 改變；`variantId` 為空時 `color` 可自由修改（或為空），但必須是該 category 中存在的顏色。
   - `status = decor` 時 `variantId` 必填。
   - 清空 `variantId` 允許（修正手誤），`color` 保留。
-  - rare variant 不論 category 是否解鎖都可以寫入，由前端顯示鎖定狀態。
+- rare 與解鎖的不變條件：**有未刪除的 rare pikmin（variant 為 rare）→ 該 category 一定已解鎖**。違反時回 409（見「解鎖判定」）。
+  - 遊戲中沒有稀有盆：`variantId` 為空的 pikmin 一律視為非 rare，不受此限制。
 - 文字欄位 `name`（50 字）、`location`（200 字）、`remark`（1000 字）不可為 NULL，預設空字串。
 - `foundAt` 必填（前端預設為當下）；`createdAt`、`updatedAt` 由伺服器寫入。
 - 照片：資料庫預留 `photo_key`（R2 物件 key，可為 NULL），上傳流程尚未設計，API 暫不開放寫入。
@@ -158,6 +170,10 @@ seed/           主資料 YAML 與 seed 腳本
   - 遊戲更新新增 variant（category 因此不再完成，但仍維持解鎖，與遊戲一致）。
   - 更換 variant 但舊 variant 仍有其他裝飾。
 - 每個寫入請求各自判定，在同一個交易內完成。
+- 維持「有 rare pikmin → 已解鎖」，以下寫入整筆拒絕（409，交易回滾）：
+  - 會造成鎖回，但寫入後該 category 仍有未刪除的 rare pikmin → `rare_pikmins_exist`。使用者需先刪除或修改所有 rare pikmin 再操作。
+  - category 未解鎖時，建立 rare pikmin 或把 pikmin 改成 rare variant → `category_locked`。
+- 前端在送出前先以目前載入的資料做同樣的檢查並提早顯示錯誤；後端的檢查是最後防線（例如其他裝置剛新增、尚未重新載入的 rare pikmin）。
 
 | 情境 | 結果 |
 |---|---|
@@ -165,34 +181,33 @@ seed/           主資料 YAML 與 seed 腳本
 | 已解鎖，把某 variant 唯一的裝飾改回盆或苗、或刪除 | 鎖回 |
 | 已解鎖，改回的 variant 還有其他裝飾 | 不變 |
 | 森林唯一的紅色橡栗裝飾改成黃色橡栗 | 紅色橡栗失去最後一隻 → 鎖回 |
+| 會鎖回，但森林還有稀有-橡栗 pikmin | 拒絕（409 `rare_pikmins_exist`），不寫入 |
+| 森林未解鎖，建立稀有-橡栗 pikmin | 拒絕（409 `category_locked`） |
 | 野放 | 不變 |
 | 遊戲更新新增 variant | 不變 |
 
 ## 資料模型
 
-主資料的 id 是 seed 中手動指定的文字，直接作為主鍵，所有環境一致。
+主資料的 id 是 seed 中的文字（category 手動指定，variant 由 seed 自動組成），直接作為主鍵，所有環境一致。顯示文字不存資料庫。
 
 ```sql
 CREATE TABLE pikmin_colors (
   id SMALLINT PRIMARY KEY,
-  code TEXT UNIQUE NOT NULL,
-  name TEXT NOT NULL,
+  code TEXT UNIQUE NOT NULL,      -- red、yellow、...、rock、ice
   sort_order SMALLINT NOT NULL
 );
 
 CREATE TABLE categories (
   id TEXT PRIMARY KEY,            -- seed 指定，例如 'forest'
-  name TEXT NOT NULL,
   image_url TEXT,
   sort_order INT NOT NULL
 );
 
 CREATE TABLE variants (
-  id TEXT PRIMARY KEY,            -- seed 指定，例如 'forest-acorn-red'
+  id TEXT PRIMARY KEY,            -- seed 自動組成，例如 'forest-acorn-red'
   category_id TEXT NOT NULL REFERENCES categories(id),
-  type TEXT,                      -- 分組名稱，例如 '橡栗'；不細分時為 NULL
+  type TEXT NOT NULL,             -- 分組 key，例如 'acorn'；不細分時為 'default'
   rare BOOLEAN NOT NULL DEFAULT FALSE,
-  name TEXT,                      -- 短文字，不檢查
   color_id SMALLINT NOT NULL REFERENCES pikmin_colors(id),
   image_url TEXT,
   sort_order INT NOT NULL         -- category 內的順序
@@ -211,7 +226,7 @@ CREATE TABLE users (
   google_sub TEXT UNIQUE NOT NULL,
   email TEXT,
   display_name TEXT,
-  progress_rev BIGINT NOT NULL DEFAULT 0,
+  progress_rev BIGINT NOT NULL DEFAULT 0,   -- 每次寫入 pikmin 加一（見「寫入與前端資料流」）
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
@@ -238,12 +253,11 @@ CREATE TABLE pikmins (
   released_at TIMESTAMPTZ,                   -- 有值 = 已野放
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  deleted_at TIMESTAMPTZ,                    -- 軟刪除，增量同步才能傳到其他裝置
-  rev BIGINT NOT NULL,                       -- 寫入時設為使用者新的 progress_rev
+  deleted_at TIMESTAMPTZ,                    -- 軟刪除（保留紀錄，日後定期清除）
   CHECK (variant_id IS NULL OR color_id IS NOT NULL),
   CHECK (status <> 'decor' OR variant_id IS NOT NULL)
 );
-CREATE INDEX ON pikmins (user_id, rev);
+CREATE INDEX ON pikmins (user_id, category_id);
 -- 其餘一致性規則（variant 屬於該 category、顏色存在等）由服務層檢查
 
 -- 解鎖紀錄：只由系統自動寫入；鎖回時刪除資料列
@@ -255,33 +269,37 @@ CREATE TABLE user_unlocks (
 );
 ```
 
-## 同步策略
+## 寫入與前端資料流
 
-- pikmin 以 RESTful API 寫入（見「API」），每個請求都可安全重送（冪等），不需要操作紀錄表：
-  - `POST /api/pikmins`：`id` 由前端產生。同一使用者已有該 `id` 時視為已建立，回傳現有資料；被其他使用者使用時回 409。
+完全線上：不做離線佇列，資料以伺服器回應為準。
+
+- pikmin 以 RESTful API 寫入（見「API」），不需要操作紀錄表：
+  - `POST /api/pikmins`：`id`（uuid）由前端產生，不可重複。`id` 已存在時一律回 409 `id_conflict`，不論屬於哪個使用者、是否已刪除，且優先於其他檢查。訊號差、請求逾時後以同一個 `id` 重送時收到 `id_conflict`，代表上次其實已成功，前端應重新取得列表；不會建立兩隻。
   - `PUT /api/pikmins/:id`：整筆取代可編輯的欄位，以最後寫入為準，不做樂觀鎖。
-  - `DELETE /api/pikmins/:id`：設定 `deleted_at`；已刪除時同樣回成功。
-- 寫入前先將 `users.progress_rev` 加一（同時鎖住該使用者列），同一使用者的寫入因此依序執行、鎖的順序一致。寫入的 pikmin 的 `rev` 設為新的值。
+  - `DELETE /api/pikmins/:id`：設定 `deleted_at`；已刪除時回 404（與 `PUT` 一致）。
+- 寫入前先將 `users.progress_rev` 加一（同時鎖住該使用者列），同一使用者的寫入因此依序執行，解鎖判定不會互相干擾；`progress_rev` 也用於 `GET /api/categories` 的 ETag。
 - 解鎖與鎖回在同一個交易內判定（見「解鎖判定」），寫入回應帶有該 category 最新的 `locked`。
-- 其他裝置的變動：前端在 `visibilitychange` 時以 `GET /api/pikmins?since=<rev>` 取 pikmin 增量（含已刪除），並以 ETag 重新取得 `GET /api/categories`（沒有變動時回 304）。
 - 注意：Neon 的 HTTP driver 不支援互動式交易，需要交易的路徑使用 Neon 的 WebSocket Pool（每個請求內建立與關閉）。
 
-### 前端同步（`apps/web/src/stores/progress.ts`，待依新設計改寫）
+### 前端資料流
 
-- 樂觀更新：畫面顯示「伺服器狀態 + 佇列中尚未確認的請求」，按下即更新。
-- 寫入請求先存入 IndexedDB 佇列（依使用者區分），依序送出；重新整理或 API 連不上時不會遺失。
-- 送出失敗：網路或 5xx 以指數退避重試（2 秒至 30 秒）；401 保留佇列並提示重新登入；404 / 409 / 422 丟棄該筆並通知，繼續送出其餘請求；400 丟棄該筆並重新全量同步。
-- 增量游標只由 `GET /api/pikmins` 推進。寫入回應的 `rev` 不可當作游標，因為中間可能有其他裝置的變動。
-- 合併資料列時只接受 `rev` 不小於本機的資料，避免晚到的回應覆蓋較新的狀態。
-- 多分頁：以 Web Locks 確保同一時間只有一個分頁送出，以 BroadcastChannel 通知其他分頁重新讀取佇列與拉取。
-- 伺服器狀態快照存在 IndexedDB，API 連不上時使用；categories 與登入者資訊也有本機快取。完全離線時重新整理需要 Service Worker（尚未實作，見下方）。
-- IndexedDB 結構不相容時升級資料庫版本並清除舊資料（佇列、快照、快取）；其他分頁持有舊版連線時，舊分頁讓出連線並重新整理。
-- 完成度在前端以 shared 的判定函式即時計算；category 達成完成條件但伺服器尚未確認時，顯示為「已解鎖（待同步）」。
+- 資料只存在記憶體（Pinia）：登入後以 `GET /api/categories`、`GET /api/pikmins` 載入；不使用 IndexedDB 或 localStorage 快取。
+- 寫入時等待伺服器回應（送出按鈕顯示讀取中），成功後以回應的 `pikmin` 與 `category.locked` 更新畫面；不做樂觀更新。
+- 送出失敗時保留表單內容並顯示錯誤：
+  - 網路錯誤或 5xx：可按「重試」重送同一個請求（`POST` 沿用同一個 `id`）。
+  - 401：提示重新登入。
+  - 409 `id_conflict`（重試建立時）：上次的請求其實已成功，關閉表單並重新取得列表。
+  - 其他 409：依錯誤代碼顯示訊息，例如 `rare_pikmins_exist`：「更新導致稀有解鎖被取消，請先移除所有稀有 pikmin 再進行操作」。
+  - 404 / 422：顯示錯誤並重新載入資料（可能是其他裝置已修改）。
+- 寫入前先以目前載入的資料檢查 rare 與解鎖的不變條件，違反時直接顯示錯誤、不送出。
+- 其他裝置的變動：`visibilitychange` 回到前景時重新取得 `GET /api/pikmins`（全部）與 `GET /api/categories`（ETag，沒有變動時回 304）。
+- 斷線時顯示錯誤，連線恢復後重新載入。
+- 完成度在前端以 shared 的判定函式即時計算；解鎖狀態以伺服器回傳的 `locked` 為準。
 
 ### 前端顯示
 
-- variant 格子保留顏色邊框；有 `image_url` 時顯示圖片，下方顯示 name 與統計數量。
-- 沒有圖片或圖片載入失敗時，退回顯示顏色與 name（name 為 NULL 時顯示顏色名稱）。
+- variant 格子保留顏色邊框；有 `image_url` 時顯示圖片，下方顯示翻譯後的名稱與統計數量。
+- 沒有圖片或圖片載入失敗時，退回顯示顏色與翻譯後的名稱。
 - 圖片延遲載入（`loading="lazy"`）。
 - category 有 `image_url` 時顯示在標題旁。
 - rare variant 依 `locked` 決定是否顯示或顯示為鎖定。
@@ -297,7 +315,7 @@ POST   /api/auth/logout                 登出（刪除 session）
 GET    /api/me                          目前登入者（id、email、displayName）
 DELETE /api/me                          刪除帳號（連同所有資料）
 GET    /api/categories                  主資料與解鎖狀態（未登入時全部 locked）
-GET    /api/pikmins?since=rev           pikmin 列表（省略 since 為全部未刪除；有 since 時為增量，含已刪除）
+GET    /api/pikmins                     pikmin 列表（全部未刪除）
 POST   /api/pikmins                     建立 pikmin
 PUT    /api/pikmins/:id                 更新 pikmin（整筆取代，不可改 categoryId）
 DELETE /api/pikmins/:id                 刪除 pikmin（軟刪除）
@@ -310,13 +328,11 @@ POST   /api/import                      匯入 JSON
 ```ts
 type CategoriesResponse = {
   id: string
-  name: string
   imageUrl: string | null
   locked: boolean            // 沒有 rare variant 的 category 也照實回傳
   variants: {
     id: string
-    name: string | null
-    type: string | null
+    type: string             // 不細分時為 'default'
     rare: boolean
     color: ColorCode
     imageUrl: string | null
@@ -324,10 +340,21 @@ type CategoriesResponse = {
 }[]
 ```
 
-- `GET /api/pikmins` 回應 `{ rev, full, pikmins }`。
-- 寫入回應 `{ rev, pikmin, category: { id, locked } }`（`POST` 新建時 201，其餘 200）。
+- `GET /api/categories` 不論 `locked` 都回傳 rare variant：回應與主資料一致，前端可把未解鎖的稀有款顯示為鎖定，隱藏或顯示為鎖定由前端決定。
+- `GET /api/pikmins` 回應 `{ pikmins }`。
+- 寫入回應 `{ pikmin, category: { id, locked } }`（`POST` 201，其餘 200）。`DELETE` 回應的 `pikmin.deletedAt` 有值。
 
-錯誤碼：400 輸入驗證失敗、401 未登入、404 pikmin 不存在或已刪除（`PUT`）／不存在（`DELETE`）、409 `id` 已被其他使用者使用、422 違反一致性規則或 category / variant 不存在。
+錯誤碼：
+
+| 狀態碼 | 情況 | 回應 |
+|---|---|---|
+| 400 | 輸入驗證失敗 | `{ error: 'invalid_request', ... }` |
+| 401 | 未登入 | `{ error: 'unauthorized' }` |
+| 404 | pikmin 不存在或已刪除（`PUT`、`DELETE`） | `{ error: 'not_found' }` |
+| 409 | `POST` 的 `id` 已存在（含已刪除、其他使用者的） | `{ error: 'id_conflict', message }` |
+| 409 | 會造成鎖回，但該 category 還有 rare pikmin | `{ error: 'rare_pikmins_exist', categoryId, pikminIds }` |
+| 409 | category 未解鎖時寫入 rare pikmin | `{ error: 'category_locked', categoryId }` |
+| 422 | 違反一致性規則，或 category / variant 不存在 | `{ error: 'unprocessable', message }` |
 
 登入相關：
 - 前端與 API 同源（開發時由 Vite proxy，正式環境預計由 Pages 轉送 `/api`），callback 網址為 `${WEB_ORIGIN}/api/auth/google/callback`。
@@ -344,66 +371,86 @@ type CategoriesResponse = {
 ## 主資料
 
 - 以 `seed/*.yaml` 維護，可拆成多個檔案（依檔名排序後合併，順序影響 `sort_order`）。seed 腳本以 id 做 upsert，可重複執行。
-- 每個 variant 都要明確寫出，沒有省略捷徑；`type` 寫在每個 variant 上（不細分的 category 省略即為 NULL），`rare` 省略為 false。
+- 結構：category → `types`（每組寫 `type`、`rare`，兩者必填）→ `variants`（每款寫 `color`，`image_url` 可省略）。每個 variant 都要逐筆寫出。
 - id 規則：
-  - 整份主資料內全域唯一（category、variant 共用同一個命名空間）。
-  - 只能使用小寫英數字與連字號，例如 `forest-acorn-red`。
+  - category 的 id 手動指定；variant 的 id 由 seed 自動組成 `{categoryId}-{type}-{color}`，例如 `forest-acorn-red`、`sushi-default-red`。
+  - 同一個 type 內同色有多款時，第一款不加序號，之後依出現順序加 `-2`、`-3`，例如 `weather-rainy-default-blue`、`weather-rainy-default-blue-2`、`weather-rainy-default-blue-3`。因此同色款只能加在最後，不可調整彼此的順序（id 對應的款式會互換，seed 無法偵測）。
+  - category id 與 type 只能使用小寫英數字與連字號。
+  - 整份主資料內全域唯一（category、variant 共用同一個命名空間），seed 檢查重複。
   - 一經使用永久不變，也不可重複使用已移除的 id。
-- 順序依 YAML 中的排列。
-- `image_url` 可省略；有填時必須是 `https://` 開頭。不檢查網址是否有效（前端統一處理載入失敗）。
+- 同一個 category 內 type 不可重複。
+- 順序依 YAML 中的排列（variant 的 `sort_order` 為 category 內攤平後的順序）。
+- `image_url` 沒有圖片時寫 `~`（YAML 的 null）或省略；有填時必須是 `https://` 開頭。不檢查網址是否有效（前端統一處理載入失敗）。
 - 換圖時上傳成新檔名再更新網址，不要覆蓋同名檔案（避免瀏覽器與 CDN 快取舊圖）。
 - 違反「主資料會隨遊戲更新變動」中不允許的變更（改 id、移除、搬移）時 seed 報錯，不可靜默處理。
 - seed 偵測到任何變動時，`catalog_meta.version` 加一。
 - 修改 variant 的顏色時，seed 一併更新已指定該 variant 的 pikmin 的 `color_id`（理論上不會發生，但保持一致）。
 
 ```yaml
-colors: [red, yellow, blue, purple, white, pink, gray, ice]
+colors: [red, yellow, blue, purple, white, pink, rock, ice]
 
 categories:
   - id: forest
-    name: 森林
     image_url: https://pub-xxxx.r2.dev/categories/forest.webp
-    variants:
-      - { id: forest-acorn-red, type: 橡栗, color: red, name: 紅, image_url: https://pub-xxxx.r2.dev/variants/forest-acorn-red.webp }
-      - { id: forest-acorn-yellow, type: 橡栗, color: yellow, name: 黃 }
-      # ...其餘六色
-      - { id: forest-stag-beetle-red, type: 鍬形蟲, color: red, name: 紅 }
-      # ...
-      - { id: forest-rare-acorn-red, type: 稀有-橡栗, rare: true, color: red, name: 紅 }
-      # ...
+    types:
+      - type: acorn
+        rare: false
+        variants:
+          - { color: red, image_url: https://pub-xxxx.r2.dev/variants/forest-acorn-red.webp }   # forest-acorn-red
+          - { color: yellow }
+          # ...其餘六色
+      - type: beetle
+        rare: false
+        variants:
+          - { color: red }
+          # ...
+      - type: rare-acorn
+        rare: true
+        variants:
+          - { color: red }                    # forest-rare-acorn-red
+          # ...
 
-  # 麵包店的兩個特別之處：
-  # 1. 原本沒有細分（variant 都沒有 type），遊戲更新後拆成兩組：
-  #    原本的 variant 補上 type「法國麵包」（id 不變，進度保留），另外新增「糕點」。
-  #    更新前的寫法：
-  #      variants:
-  #        - { id: bakery-main-red, color: red, name: 紅 }
-  # 2. 完成後只有「稀有-法國麵包」；「稀有-糕點」目前沒有。
+  # 完成後只有 rare-baguette；rare-pastry 遊戲尚未推出，推出後在此新增。
   - id: bakery
-    name: 麵包店
-    variants:
-      - { id: bakery-main-red, type: 法國麵包, color: red, name: 紅 }   # 早期 id 保留不變，只補上 type
-      # ...
-      - { id: bakery-pastry-red, type: 糕點, color: red, name: 紅 }
-      # ...
-      - { id: bakery-rare-baguette-red, type: 稀有-法國麵包, rare: true, color: red, name: 紅 }
-      # ...
-      # 稀有-糕點：遊戲尚未推出，推出後在此新增（type: 稀有-糕點, rare: true）
+    types:
+      - type: baguette
+        rare: false
+        variants:
+          - { color: red }                    # bakery-baguette-red
+          # ...
+      - type: pastry
+        rare: false
+        variants:
+          - { color: red }                    # bakery-pastry-red
+          # ...
+      - type: rare-baguette
+        rare: true
+        variants:
+          - { color: red }                    # bakery-rare-baguette-red
+          # ...
 
   - id: weather-rainy
-    name: 雨天
-    variants:                           # 沒有 type：不細分
-      - { id: rainy-a, color: blue, name: 款式A }
-      - { id: rainy-b, color: blue, name: 款式B }
-      - { id: rainy-c, color: blue, name: 款式C }
+    types:
+      - type: default
+        rare: false
+        variants:
+          - { color: blue }                   # weather-rainy-default-blue
+          - { color: blue }                   # weather-rainy-default-blue-2
+          - { color: blue }                   # weather-rainy-default-blue-3
 
   - id: electronics
-    name: 電器行
-    variants:
-      - { id: battery-1, type: 電池, color: yellow, name: 電池1 }
-      # ...共六款
-      - { id: fairy-lights-1, type: 仙女燈, color: yellow, name: 仙女燈1 }
-      - { id: fairy-lights-2, type: 仙女燈, color: yellow, name: 仙女燈2 }
+    types:
+      - type: battery
+        rare: false
+        variants:
+          - { color: yellow }                 # electronics-battery-yellow
+          - { color: yellow }                 # electronics-battery-yellow-2
+          # ...共六款
+      - type: fairy-lights
+        rare: false
+        variants:
+          - { color: yellow }
+          - { color: yellow }
 ```
 
 `colors` 為固定的顏色清單，只用於驗證，必須等於上述 8 色且順序相同（順序即 `pikmin_colors.id`）。
@@ -423,13 +470,13 @@ categories:
 
 ## 規格變更：程式碼待改
 
-本次規格變更（pikmin 取代數量、移除 decorType、RESTful API）尚未套用到程式碼。現有使用者資料不保留：
+pikmin 設計、主資料格式變更、改為完全線上的資料庫、seed、shared、API 已完成。剩下前端（下一輪討論介面後再改）：
 
-- 資料庫：移除 `decor_types`、`decor_type_role`、`user_progress`、`unlock_source`、`applied_ops`；`variants` 改為 `category_id` + `type` + `rare`；新增 `pikmins`、`pikmin_status`；`user_unlocks` 只留 `unlocked_at`。刪除舊 migration 重新產生，清空資料庫後重新 migrate 與 seed。
-- seed：改為 category → variant 結構（每個 variant 寫 `type`、`rare`），移除 decorType 相關驗證；修改 variant 顏色時回寫 pikmin 的 `color_id`。
-- shared：categories 回應、pikmin schema（建立、更新）、列表與寫入回應、export 格式；完成判定改為由 pikmin 統計；移除 decorType、`Counts`、`MAX_COUNT`、ops 相關 schema 與函式。
-- API：新增 `GET /api/categories`、`/api/pikmins` 的 CRUD、一致性檢查、解鎖與鎖回判定；移除 `/api/catalog`、`/api/me/progress`、`/api/me/ops`、`/api/me/summary`、`/api/me/unlocks`。
-- 前端：本次不改（改完 API 後舊畫面暫時無法使用），下一輪再設計 pikmin 的介面與同步。
+- 改用 `GET /api/categories`（ETag）、`GET /api/pikmins`、`POST` / `PUT` / `DELETE /api/pikmins`，依「前端資料流」的規則處理回應與錯誤碼。
+- 移除離線相關程式：IndexedDB（`lib/localdb.ts`、`idb` 套件）、寫入佇列與重試、Web Locks、BroadcastChannel、舊的 `stores/progress.ts`。
+- 寫入前在本機檢查 rare 與解鎖的不變條件。
+- 加入 en / zh 翻譯（見「翻譯」），取代主資料原本的 name。
+- 元件改為依 `type` 分組顯示 variant，格子的數量以 shared 的 `countsByVariant` 統計；新增 pikmin 的建立、編輯、刪除介面。
 
 ## 尚未實作
 
@@ -438,4 +485,3 @@ categories:
 - 過期 session、已軟刪除一段時間的 pikmin 的定期清除（例如 Workers Cron Trigger）
 - pikmin 照片上傳（R2，`photo_key`）
 - session 使用中自動延長
-- PWA（Service Worker 快取 HTML、JS 與圖片），讓完全離線時也能開啟

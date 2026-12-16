@@ -1,4 +1,4 @@
-/** 皮克敏顏色固定 8 種，順序即 sort_order，id 為順序 + 1（與 pikmin_colors 表一致）。 */
+/** 皮克敏顏色固定 8 種，順序即 sort_order，id 為順序 + 1（與 pikmin_colors 表一致）。顯示名稱由前端翻譯。 */
 export const COLOR_CODES = [
   'red',
   'yellow',
@@ -6,34 +6,21 @@ export const COLOR_CODES = [
   'purple',
   'white',
   'pink',
-  'gray',
+  'rock',
   'ice'
 ] as const
 
 export type ColorCode = (typeof COLOR_CODES)[number]
 
-export const COLOR_NAMES: Record<ColorCode, string> = {
-  red: '紅',
-  yellow: '黃',
-  blue: '藍',
-  purple: '紫',
-  white: '白',
-  pink: '粉',
-  gray: '灰',
-  ice: '冰'
-}
-
 export interface PikminColor {
   id: number
   code: ColorCode
-  name: string
   sortOrder: number
 }
 
 export const PIKMIN_COLORS: readonly PikminColor[] = COLOR_CODES.map((code, i) => ({
   id: i + 1,
   code,
-  name: COLOR_NAMES[code],
   sortOrder: i + 1
 }))
 

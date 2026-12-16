@@ -3,38 +3,34 @@ import { join } from 'node:path'
 import { parse } from 'yaml'
 import { z } from 'zod'
 import {
+  CATALOG_ID_MAX_LENGTH,
   CatalogIdSchema,
   COLOR_CODES,
   ColorCodeSchema,
-  DecorTypeRoleSchema,
-  type ColorCode,
-  type DecorTypeRole
+  type ColorCode
 } from '@pikmin/shared'
 
-/** name 是不檢查的短文字；YAML 裡寫成數字（例如 `name: 1`）也當成文字 */
-const NameSchema = z.union([z.string(), z.number()]).transform(String)
-const ImageUrlSchema = z.url({ protocol: /^https$/, error: 'image_url 必須是 https:// 開頭的網址' })
+/** 沒有圖片時寫 ~（YAML 的 null）或省略 */
+const ImageUrlSchema = z
+  .url({ protocol: /^https$/, error: 'image_url 必須是 https:// 開頭的網址（沒有圖片時寫 ~）' })
+  .nullable()
 
 const VariantYaml = z.strictObject({
-  id: CatalogIdSchema,
   color: ColorCodeSchema,
-  name: NameSchema.optional(),
   image_url: ImageUrlSchema.optional()
 })
 
-const DecorTypeYaml = z.strictObject({
-  id: CatalogIdSchema,
-  name: NameSchema.optional(),
-  role: DecorTypeRoleSchema.default('normal'),
-  base: CatalogIdSchema.optional(),
-  variants: z.array(VariantYaml).min(1, '每個 decorType 至少要有一個 variant')
+const TypeYaml = z.strictObject({
+  /** 分組 key，也是 variant id 與翻譯 key 的一部分；不細分時寫 default */
+  type: CatalogIdSchema,
+  rare: z.boolean(),
+  variants: z.array(VariantYaml).min(1, '每個 type 至少要有一個 variant')
 })
 
 const CategoryYaml = z.strictObject({
   id: CatalogIdSchema,
-  name: NameSchema,
   image_url: ImageUrlSchema.optional(),
-  types: z.array(DecorTypeYaml).min(1, '每個 category 至少要有一個 decorType')
+  types: z.array(TypeYaml).min(1, '每個 category 至少要有一個 type')
 })
 
 const CatalogFileYaml = z.strictObject({
@@ -45,33 +41,38 @@ const CatalogFileYaml = z.strictObject({
 
 export interface SeedVariant {
   id: string
-  name: string | null
+  type: string
+  rare: boolean
   color: ColorCode
   imageUrl: string | null
   sortOrder: number
 }
 
-export interface SeedDecorType {
-  id: string
-  name: string | null
-  role: DecorTypeRole
-  base: string | null
-  sortOrder: number
-  variants: SeedVariant[]
-}
-
 export interface SeedCategory {
   id: string
-  name: string
   imageUrl: string | null
   sortOrder: number
-  decorTypes: SeedDecorType[]
+  variants: SeedVariant[]
 }
 
 export class CatalogError extends Error {
   constructor(readonly problems: string[]) {
     super(`主資料有 ${problems.length} 個問題：\n${problems.map(p => `  - ${p}`).join('\n')}`)
   }
+}
+
+/**
+ * variant id：{categoryId}-{type}-{color}；同一個 type 內同色多款時，第二款起加 -2、-3。
+ * 第一款不加序號，日後在最後追加同色款時既有的 id 不變。
+ */
+export function variantIds(categoryId: string, type: string, colors: readonly ColorCode[]): string[] {
+  const seen = new Map<ColorCode, number>()
+  return colors.map((color) => {
+    const n = (seen.get(color) ?? 0) + 1
+    seen.set(color, n)
+    const base = `${categoryId}-${type}-${color}`
+    return n === 1 ? base : `${base}-${n}`
+  })
 }
 
 /** 解析一或多個 YAML 檔（依傳入順序合併），並驗證 schema 無法表達的規則。有錯誤時一次列出全部。 */
@@ -95,7 +96,7 @@ export function parseCatalog(sources: { name: string, content: string }[]): Seed
   }
   if (errors.length) throw new CatalogError(errors)
 
-  // id 全域唯一：category、decorType、variant 共用命名空間
+  // id 全域唯一：category、variant 共用命名空間（例如 category「forest-acorn-red」會與 variant 撞名）
   const seen = new Map<string, string>()
   const claim = (id: string, where: string) => {
     const prev = seen.get(id)
@@ -105,42 +106,30 @@ export function parseCatalog(sources: { name: string, content: string }[]): Seed
 
   const result = raw.map((cat, ci): SeedCategory => {
     claim(cat.id, `category ${cat.id}`)
-    const decorTypes = cat.types.map((t, ti): SeedDecorType => {
-      claim(t.id, `decorType ${t.id}`)
-      return {
-        id: t.id,
-        name: t.name ?? null,
-        role: t.role,
-        base: t.base ?? null,
-        sortOrder: ti + 1,
-        variants: t.variants.map((v, vi): SeedVariant => {
-          claim(v.id, `variant ${v.id}`)
-          return { id: v.id, name: v.name ?? null, color: v.color, imageUrl: v.image_url ?? null, sortOrder: vi + 1 }
-        })
-      }
-    })
-
-    const where = `category ${cat.id}`
-    const normals = decorTypes.filter(t => t.role === 'normal')
-    if (normals.length === 0) errors.push(`${where}: 至少需要一個 normal decorType`)
-    if (normals.length >= 2) {
-      for (const t of normals) {
-        if (!t.name) errors.push(`${where}: 有兩個以上 normal 時每個都必須有 name（${t.id}）`)
-      }
-    }
-    for (const t of decorTypes) {
-      if (t.role === 'special') {
-        if (!t.name) errors.push(`decorType ${t.id}: special 必須有 name`)
-        if (!t.base) errors.push(`decorType ${t.id}: special 必須以 base 指定對應的 normal decorType`)
-        else if (!normals.some(n => n.id === t.base)) {
-          errors.push(`decorType ${t.id}: base「${t.base}」必須是同一個 category 的 normal decorType`)
+    const types = new Set<string>()
+    const variants: SeedVariant[] = []
+    for (const t of cat.types) {
+      if (types.has(t.type)) errors.push(`category ${cat.id}: type「${t.type}」重複`)
+      types.add(t.type)
+      const ids = variantIds(cat.id, t.type, t.variants.map(v => v.color))
+      t.variants.forEach((v, i) => {
+        const id = ids[i]!
+        if (!CatalogIdSchema.safeParse(id).success) {
+          errors.push(`variant ${id}: 組成的 id 超過 ${CATALOG_ID_MAX_LENGTH} 字`)
         }
-      } else if (t.base) {
-        errors.push(`decorType ${t.id}: 只有 special 可以設定 base`)
-      }
+        claim(id, `category ${cat.id} 的 variant ${id}`)
+        variants.push({
+          id,
+          type: t.type,
+          rare: t.rare,
+          color: v.color,
+          imageUrl: v.image_url ?? null,
+          sortOrder: variants.length + 1
+        })
+      })
     }
-
-    return { id: cat.id, name: cat.name, imageUrl: cat.image_url ?? null, sortOrder: ci + 1, decorTypes }
+    if (!variants.some(v => !v.rare)) errors.push(`category ${cat.id}: 至少需要一個非 rare 的 type`)
+    return { id: cat.id, imageUrl: cat.image_url ?? null, sortOrder: ci + 1, variants }
   })
 
   if (errors.length) throw new CatalogError(errors)

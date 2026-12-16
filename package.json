@@ -12,9 +12,9 @@
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
-    "db:generate": "pnpm --filter @pikmin/api db:generate",
-    "db:migrate": "pnpm --filter @pikmin/api db:migrate",
+    "db:reset": "pnpm --filter @pikmin/api db:reset && pnpm seed",
     "seed": "pnpm --filter @pikmin/seed seed",
+    "smoke": "pnpm --filter @pikmin/api smoke",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix"
   },

@@ -1,38 +1,63 @@
 import { describe, expect, it } from 'vitest'
 import {
-  decorLookupFrom,
-  hasSingleNormalDecorType,
+  acquiredVariantIds,
+  causesLockBack,
+  countsByVariant,
   isCategoryComplete,
-  isDecorTypeComplete
+  type PikminLike
 } from './completion'
-import type { DecorTypeShape } from './completion'
 
-// 雨天式：同一個 decorType 內多個同色 variant
-const rainy: DecorTypeShape = { role: 'normal', variants: [{ id: 'rainy-a' }, { id: 'rainy-b' }] }
-const battery: DecorTypeShape = { role: 'normal', variants: [{ id: 'battery-1' }] }
-const rare: DecorTypeShape = { role: 'special', variants: [{ id: 'rare-1' }] }
-const category = { decorTypes: [rainy, battery, rare] }
+const forest = {
+  variants: [
+    { id: 'acorn-red', rare: false },
+    { id: 'acorn-blue', rare: false },
+    { id: 'rare-acorn-red', rare: true }
+  ]
+}
+const p = (variantId: string | null, status: PikminLike['status'], deletedAt: string | null = null): PikminLike =>
+  ({ variantId, status, deletedAt })
 
-describe('completion', () => {
-  it('decorType 需要每個 variant 至少一個裝飾', () => {
-    expect(isDecorTypeComplete(rainy, decorLookupFrom([{ variantId: 'rainy-a', decor: 2 }]))).toBe(false)
-    expect(isDecorTypeComplete(rainy, decorLookupFrom([
-      { variantId: 'rainy-a', decor: 1 },
-      { variantId: 'rainy-b', decor: 1 }
-    ]))).toBe(true)
-  })
-
-  it('category 只看 normal decorType，special 不影響', () => {
-    const lookup = decorLookupFrom([
-      { variantId: 'rainy-a', decor: 1 },
-      { variantId: 'rainy-b', decor: 1 },
-      { variantId: 'battery-1', decor: 1 }
+describe('acquiredVariantIds', () => {
+  it('只計算未刪除且為裝飾的 pikmin', () => {
+    const ids = acquiredVariantIds([
+      p('acorn-red', 'decor'),
+      p('acorn-blue', 'sprout'),
+      p('acorn-blue', 'decor', '2026-01-01T00:00:00Z'),
+      p(null, 'pot')
     ])
-    expect(isCategoryComplete(category, lookup)).toBe(true)
+    expect([...ids]).toEqual(['acorn-red'])
+  })
+})
+
+describe('isCategoryComplete', () => {
+  it('所有非 rare variant 都取得才完成，rare 不列入', () => {
+    expect(isCategoryComplete(forest, new Set(['acorn-red']))).toBe(false)
+    expect(isCategoryComplete(forest, new Set(['acorn-red', 'acorn-blue']))).toBe(true)
+  })
+})
+
+describe('causesLockBack', () => {
+  it('非 rare variant 失去最後一隻裝飾才鎖回', () => {
+    const before = new Set(['acorn-red', 'acorn-blue'])
+    expect(causesLockBack(forest, before, new Set(['acorn-blue']))).toBe(true)
+    expect(causesLockBack(forest, before, before)).toBe(false)
   })
 
-  it('special 不列入單一 normal 判斷', () => {
-    expect(hasSingleNormalDecorType(category)).toBe(false)
-    expect(hasSingleNormalDecorType({ decorTypes: [rainy, rare] })).toBe(true)
+  it('rare variant 失去裝飾、或原本就沒有取得的 variant 不影響', () => {
+    expect(causesLockBack(forest, new Set(['acorn-red', 'rare-acorn-red']), new Set(['acorn-red']))).toBe(false)
+    expect(causesLockBack(forest, new Set(['acorn-red']), new Set(['acorn-red']))).toBe(false)
+  })
+})
+
+describe('countsByVariant', () => {
+  it('依 variant 與階段統計，略過已刪除與未指定 variant 的 pikmin', () => {
+    const counts = countsByVariant([
+      p('acorn-red', 'pot'),
+      p('acorn-red', 'pot'),
+      p('acorn-red', 'decor'),
+      p('acorn-red', 'sprout', '2026-01-01T00:00:00Z'),
+      p(null, 'pot')
+    ])
+    expect(Object.fromEntries(counts)).toEqual({ 'acorn-red': { pot: 2, sprout: 0, decor: 1 } })
   })
 })

@@ -51,22 +51,24 @@ export function getSessionToken(c: Context<AppEnv>): string | undefined {
   return getCookie(c, sessionCookieName(c.env))
 }
 
-/** 從 cookie 取得 session，把 userId 放進 context；之後一律用 c.get('userId') */
-export const requireSession = createMiddleware<AppEnv>(async (c, next) => {
+/** 從 cookie 取得有效 session 的 userId；沒有或已過期時回傳 null */
+export async function findSessionUserId(c: Context<AppEnv>): Promise<string | null> {
   const token = getSessionToken(c)
-  if (!token) throw new HTTPException(401, { message: 'Not signed in' })
-
+  if (!token) return null
   const db = createHttpDb(c.env.DATABASE_URL)
   const [row] = await db
     .select({ userId: sessions.userId })
     .from(sessions)
     .where(and(eq(sessions.id, await hashSessionToken(token)), gt(sessions.expiresAt, sql`now()`)))
     .limit(1)
-  if (!row) {
-    clearSessionCookie(c)
-    throw new HTTPException(401, { message: 'Session expired' })
-  }
+  if (!row) clearSessionCookie(c)
+  return row?.userId ?? null
+}
 
-  c.set('userId', row.userId)
+/** 必須登入：把 userId 放進 context；之後一律用 c.get('userId') */
+export const requireSession = createMiddleware<AppEnv>(async (c, next) => {
+  const userId = await findSessionUserId(c)
+  if (!userId) throw new HTTPException(401, { message: 'Not signed in' })
+  c.set('userId', userId)
   await next()
 })

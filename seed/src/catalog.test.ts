@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CatalogError, parseCatalog } from './catalog'
+import { CatalogError, parseCatalog, variantIds } from './catalog'
 
 const parse = (yaml: string) => parseCatalog([{ name: 'test.yaml', content: yaml }])
 const problems = (yaml: string) => {
@@ -12,100 +12,132 @@ const problems = (yaml: string) => {
   return ''
 }
 
-describe('parseCatalog', () => {
-  it('同一個 decorType 可以有多個同色 variant，順序依 YAML 排列', () => {
-    const [rainy] = parse(`categories:
-  - id: weather-rainy
-    name: 雨天
-    types:
-      - id: weather-rainy-main
-        variants:
-          - { id: rainy-a, color: blue, name: 款式A }
-          - { id: rainy-b, color: blue }`)
-    expect(rainy!.decorTypes[0]).toMatchObject({ id: 'weather-rainy-main', name: null, role: 'normal' })
-    expect(rainy!.decorTypes[0]!.variants).toEqual([
-      { id: 'rainy-a', name: '款式A', color: 'blue', imageUrl: null, sortOrder: 1 },
-      { id: 'rainy-b', name: null, color: 'blue', imageUrl: null, sortOrder: 2 }
+describe('variantIds', () => {
+  it('組成 {categoryId}-{type}-{color}', () => {
+    expect(variantIds('forest', 'acorn', ['red', 'yellow'])).toEqual(['forest-acorn-red', 'forest-acorn-yellow'])
+  })
+
+  it('同色第二款起加序號，第一款不加（在最後追加同色款時既有 id 不變）', () => {
+    expect(variantIds('weather-rainy', 'default', ['blue', 'blue', 'blue'])).toEqual([
+      'weather-rainy-default-blue',
+      'weather-rainy-default-blue-2',
+      'weather-rainy-default-blue-3'
     ])
+    expect(variantIds('c', 't', ['red', 'blue', 'red'])).toEqual(['c-t-red', 'c-t-blue', 'c-t-red-2'])
   })
+})
 
-  it('name 不做檢查，數字也當成文字', () => {
-    const [cat] = parse(`categories:
-  - id: c
-    name: 1
+describe('parseCatalog', () => {
+  it('依 types 攤平成 variant，type / rare 帶到每個 variant，sort_order 連續', () => {
+    const [forest] = parse(`categories:
+  - id: forest
     types:
-      - id: t
-        variants: [{ id: v, color: red, name: 2 }]`)
-    expect(cat!.name).toBe('1')
-    expect(cat!.decorTypes[0]!.variants[0]!.name).toBe('2')
+      - type: acorn
+        rare: false
+        variants:
+          - { color: red, image_url: ~ }
+          - { color: yellow, image_url: https://example.com/y.webp }
+      - type: rare-acorn
+        rare: true
+        variants:
+          - { color: red }`)
+    expect(forest).toEqual({
+      id: 'forest',
+      imageUrl: null,
+      sortOrder: 1,
+      variants: [
+        { id: 'forest-acorn-red', type: 'acorn', rare: false, color: 'red', imageUrl: null, sortOrder: 1 },
+        { id: 'forest-acorn-yellow', type: 'acorn', rare: false, color: 'yellow', imageUrl: 'https://example.com/y.webp', sortOrder: 2 },
+        { id: 'forest-rare-acorn-red', type: 'rare-acorn', rare: true, color: 'red', imageUrl: null, sortOrder: 3 }
+      ]
+    })
   })
 
-  it('id 全域唯一（跨 category、decorType、variant）', () => {
+  it('type、rare 必填', () => {
     expect(problems(`categories:
-  - id: dup
-    name: A
-    types:
-      - id: t
-        variants: [{ id: dup, color: red }]`)).toMatch(/id「dup」重複/)
+  - id: a
+    types: [{ rare: false, variants: [{ color: red }] }]`)).toMatch(/types\.0\.type/)
+    expect(problems(`categories:
+  - id: a
+    types: [{ type: default, variants: [{ color: red }] }]`)).toMatch(/types\.0\.rare/)
   })
 
-  it('id 格式只允許小寫英數字與連字號', () => {
+  it('同一個 category 內 type 不可重複', () => {
+    expect(problems(`categories:
+  - id: a
+    types:
+      - { type: default, rare: false, variants: [{ color: red }] }
+      - { type: default, rare: false, variants: [{ color: blue }] }`)).toMatch(/type「default」重複/)
+  })
+
+  it('id 全域唯一（category 與組成的 variant id 撞名）', () => {
+    expect(problems(`categories:
+  - id: a-t-red
+    types: [{ type: x, rare: false, variants: [{ color: red }] }]
+  - id: a
+    types: [{ type: t, rare: false, variants: [{ color: red }] }]`)).toMatch(/id「a-t-red」重複/)
+  })
+
+  it('category id 與 type 只允許小寫英數字與連字號', () => {
     expect(problems(`categories:
   - id: Forest_1
-    name: A
-    types:
-      - id: t
-        variants: [{ id: v, color: red }]`)).toMatch(/categories\.0\.id/)
+    types: [{ type: t, rare: false, variants: [{ color: red }] }]`)).toMatch(/categories\.0\.id/)
+    expect(problems(`categories:
+  - id: a
+    types: [{ type: 橡栗, rare: false, variants: [{ color: red }] }]`)).toMatch(/types\.0\.type/)
   })
 
-  it('special 的 base 必須是同 category 的 normal', () => {
+  it('組成的 variant id 不可超過長度上限', () => {
     expect(problems(`categories:
-  - id: c
-    name: A
-    types:
-      - id: n
-        variants: [{ id: v1, color: red }]
-      - id: s
-        name: 稀有
-        role: special
-        base: nope
-        variants: [{ id: v2, color: red }]`)).toMatch(/base「nope」/)
+  - id: ${'a'.repeat(40)}
+    types: [{ type: ${'b'.repeat(20)}, rare: false, variants: [{ color: red }] }]`)).toMatch(/超過 64 字/)
   })
 
-  it('兩個以上 normal 時每個都要有 name', () => {
+  it('每個 category 至少一個 type、每個 type 至少一個 variant，且至少一個非 rare', () => {
     expect(problems(`categories:
-  - id: c
-    name: A
-    types:
-      - id: t1
-        variants: [{ id: v1, color: red }]
-      - id: t2
-        name: B
-        variants: [{ id: v2, color: red }]`)).toMatch(/必須有 name（t1）/)
+  - id: a
+    types: []`)).toMatch(/至少要有一個 type/)
+    expect(problems(`categories:
+  - id: a
+    types: [{ type: t, rare: false, variants: [] }]`)).toMatch(/至少要有一個 variant/)
+    expect(problems(`categories:
+  - id: a
+    types: [{ type: t, rare: true, variants: [{ color: red }] }]`)).toMatch(/至少需要一個非 rare/)
   })
 
-  it('不接受省略 types / variants 的捷徑，也不接受未知欄位', () => {
+  it('不允許未知欄位（例如舊格式的 name、variant id）', () => {
     expect(problems(`categories:
-  - id: c
+  - id: a
     name: A
-    colors: [red]`)).not.toBe('')
+    types: [{ type: t, rare: false, variants: [{ color: red }] }]`)).toMatch(/name/)
+    expect(problems(`categories:
+  - id: a
+    types: [{ type: t, rare: false, variants: [{ id: v, color: red }] }]`)).toMatch(/id/)
   })
 
-  it('image_url 必須是 https', () => {
+  it('image_url 必須是 https 或 ~（空字串不接受）', () => {
     expect(problems(`categories:
-  - id: c
-    name: A
+  - id: a
     image_url: http://example.com/a.webp
-    types:
-      - id: t
-        variants: [{ id: v, color: red }]`)).toMatch(/https/)
+    types: [{ type: t, rare: false, variants: [{ color: red }] }]`)).toMatch(/https/)
+    expect(problems(`categories:
+  - id: a
+    types: [{ type: t, rare: false, variants: [{ color: red, image_url: '' }] }]`)).toMatch(/https/)
   })
 
-  it('多個檔案依傳入順序合併，sortOrder 連續', () => {
+  it('colors 必須是固定的 8 色且順序相同（gray 已改名為 rock）', () => {
+    expect(problems(`colors: [red, yellow, blue, purple, white, pink, gray, ice]
+categories: []`)).toMatch(/colors/)
+    expect(problems(`colors: [yellow, red, blue, purple, white, pink, rock, ice]
+categories: []`)).toMatch(/colors 必須是/)
+  })
+
+  it('多個檔案依傳入順序合併，sort_order 連續', () => {
+    const cat = (id: string) => `categories: [{ id: ${id}, types: [{ type: default, rare: false, variants: [{ color: red }] }] }]`
     const cats = parseCatalog([
-      { name: 'a.yaml', content: 'categories: [{ id: a, name: A, types: [{ id: ta, variants: [{ id: va, color: red }] }] }]' },
-      { name: 'b.yaml', content: 'categories: [{ id: b, name: B, types: [{ id: tb, variants: [{ id: vb, color: red }] }] }]' }
+      { name: 'a.yaml', content: cat('a') },
+      { name: 'b.yaml', content: cat('b') }
     ])
-    expect(cats.map(c => [c.id, c.sortOrder])).toEqual([['a', 1], ['b', 2]])
+    expect(cats.map(c => [c.id, c.sortOrder, c.variants[0]!.id])).toEqual([['a', 1, 'a-default-red'], ['b', 2, 'b-default-red']])
   })
 })

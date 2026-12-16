@@ -1,43 +1,66 @@
-/** 完成判定所需的最小主資料形狀，CatalogDecorType / CatalogCategory 皆相容 */
-export interface DecorTypeShape {
-  role: 'normal' | 'special'
-  variants: readonly { id: string }[]
+import type { PikminStatus } from './status'
+
+/** 判定只需要的 pikmin 欄位 */
+export interface PikminLike {
+  variantId: string | null
+  status: PikminStatus
+  deletedAt?: string | null
 }
 
-export interface CategoryShape<T extends DecorTypeShape = DecorTypeShape> {
-  decorTypes: readonly T[]
+export interface VariantLike {
+  id: string
+  rare: boolean
 }
 
-/** 取得某 variant 的裝飾數量；沒有資料列視為 0 */
-export type DecorLookup = (variantId: string) => number
-
-/** decorType 完成 = 每個 variant 的 decor >= 1 */
-export function isDecorTypeComplete(decorType: DecorTypeShape, decorOf: DecorLookup): boolean {
-  return decorType.variants.length > 0 && decorType.variants.every(v => decorOf(v.id) >= 1)
+export interface CategoryLike {
+  variants: VariantLike[]
 }
 
-export function normalDecorTypes<T extends DecorTypeShape>(cat: CategoryShape<T>): T[] {
-  return cat.decorTypes.filter(t => t.role === 'normal')
+export interface StatusCounts {
+  pot: number
+  sprout: number
+  decor: number
 }
 
-export function specialDecorTypes<T extends DecorTypeShape>(cat: CategoryShape<T>): T[] {
-  return cat.decorTypes.filter(t => t.role === 'special')
+const isLive = (p: PikminLike) => !p.deletedAt
+
+/** 已取得的 variant：至少一隻未刪除、status = decor 的 pikmin（野放不影響） */
+export function acquiredVariantIds(pikmins: Iterable<PikminLike>): Set<string> {
+  const ids = new Set<string>()
+  for (const p of pikmins) {
+    if (isLive(p) && p.status === 'decor' && p.variantId) ids.add(p.variantId)
+  }
+  return ids
 }
 
-/** category 完成 = 所有 normal decorType 都完成 */
-export function isCategoryComplete(cat: CategoryShape, decorOf: DecorLookup): boolean {
-  const normals = normalDecorTypes(cat)
-  return normals.length > 0 && normals.every(t => isDecorTypeComplete(t, decorOf))
+export const normalVariants = <V extends VariantLike>(cat: { variants: V[] }) => cat.variants.filter(v => !v.rare)
+export const rareVariants = <V extends VariantLike>(cat: { variants: V[] }) => cat.variants.filter(v => v.rare)
+
+/** category 完成 = 所有非 rare variant 都已取得 */
+export function isCategoryComplete(cat: CategoryLike, acquired: ReadonlySet<string>): boolean {
+  return normalVariants(cat).every(v => acquired.has(v.id))
 }
 
-/** category 下只有一個 normal decorType 時，前端直接展開且不顯示 decorType 名稱 */
-export function hasSingleNormalDecorType(cat: CategoryShape): boolean {
-  return normalDecorTypes(cat).length === 1
+/**
+ * 寫入前後比較：某個非 rare variant 由已取得變成未取得 → 該 category 應鎖回。
+ * 野放、遊戲更新新增 variant 都不會造成這種變化。
+ */
+export function causesLockBack(
+  cat: CategoryLike,
+  acquiredBefore: ReadonlySet<string>,
+  acquiredAfter: ReadonlySet<string>
+): boolean {
+  return normalVariants(cat).some(v => acquiredBefore.has(v.id) && !acquiredAfter.has(v.id))
 }
 
-/** 以進度列建立 DecorLookup */
-export function decorLookupFrom(rows: Iterable<{ variantId: string, decor: number }>): DecorLookup {
-  const map = new Map<string, number>()
-  for (const r of rows) map.set(r.variantId, r.decor)
-  return variantId => map.get(variantId) ?? 0
+/** 各 variant 的盆、苗、裝飾數量（未刪除的 pikmin；未指定 variant 的不計） */
+export function countsByVariant(pikmins: Iterable<PikminLike>): Map<string, StatusCounts> {
+  const map = new Map<string, StatusCounts>()
+  for (const p of pikmins) {
+    if (!isLive(p) || !p.variantId) continue
+    const c = map.get(p.variantId) ?? { pot: 0, sprout: 0, decor: 0 }
+    c[p.status]++
+    map.set(p.variantId, c)
+  }
+  return map
 }
