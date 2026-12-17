@@ -65,7 +65,7 @@ export class CatalogError extends Error {
  * variant id：{categoryId}-{type}-{color}；同一個 type 內同色多款時，第二款起加 -2、-3。
  * 第一款不加序號，日後在最後追加同色款時既有的 id 不變。
  */
-export function variantIds(categoryId: string, type: string, colors: readonly ColorCode[]): string[] {
+export const variantIds = (categoryId: string, type: string, colors: readonly ColorCode[]): string[] => {
   const seen = new Map<ColorCode, number>()
   return colors.map((color) => {
     const n = (seen.get(color) ?? 0) + 1
@@ -76,7 +76,7 @@ export function variantIds(categoryId: string, type: string, colors: readonly Co
 }
 
 /** 解析一或多個 YAML 檔（依傳入順序合併），並驗證 schema 無法表達的規則。有錯誤時一次列出全部。 */
-export function parseCatalog(sources: { name: string, content: string }[]): SeedCategory[] {
+export const parseCatalog = (sources: { name: string, content: string }[]): SeedCategory[] => {
   const errors: string[] = []
   const raw: z.infer<typeof CategoryYaml>[] = []
 
@@ -137,7 +137,7 @@ export function parseCatalog(sources: { name: string, content: string }[]): Seed
 }
 
 /** 讀取目錄下所有 *.yaml，依檔名排序後合併 */
-export async function loadCatalog(dir: string): Promise<SeedCategory[]> {
+export const loadCatalog = async (dir: string): Promise<SeedCategory[]> => {
   const files = (await readdir(dir)).filter(f => f.endsWith('.yaml')).sort()
   if (files.length === 0) throw new CatalogError([`${dir} 下沒有 *.yaml`])
   return parseCatalog(await Promise.all(files.map(async name => ({

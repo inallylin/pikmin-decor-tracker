@@ -67,14 +67,21 @@ export const users = pgTable('users', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 })
 
-export const sessions = pgTable('sessions', {
-  /** 隨機 token 的雜湊 */
-  id: text('id').primaryKey(),
-  userId: uuid('user_id')
-    .notNull()
-    .references(() => users.id, { onDelete: 'cascade' }),
-  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull()
-})
+/** 一台裝置（一次登入）一筆；刪除資料列 = 撤銷 */
+export const refreshTokens = pgTable(
+  'refresh_tokens',
+  {
+    /** 隨機 token 的 SHA-256（資料庫外洩時無法直接使用） */
+    id: text('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    /** 每次換發更新；超過 REFRESH_TOKEN_IDLE_DAYS 未使用即失效 */
+    lastUsedAt: timestamp('last_used_at', { withTimezone: true }).notNull().defaultNow()
+  },
+  t => [index('refresh_tokens_user_idx').on(t.userId)]
+)
 
 // ---------- 使用者資料 ----------
 

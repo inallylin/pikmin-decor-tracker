@@ -10,7 +10,7 @@ if (existsSync(ENV_PATH)) process.loadEnvFile(ENV_PATH)
 /** seed/ 目錄下的所有 *.yaml */
 const CATALOG_DIR = fileURLToPath(new URL('..', import.meta.url))
 
-async function main() {
+const main = async () => {
   const url = process.env.DATABASE_URL
   if (!url) throw new Error('請設定 DATABASE_URL（可放在 seed/.env）')
 

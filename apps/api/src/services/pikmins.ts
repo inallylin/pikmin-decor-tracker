@@ -26,7 +26,7 @@ type PikminRow = typeof pikmins.$inferSelect
 
 const isoOrNull = (d: Date | null) => (d ? d.toISOString() : null)
 
-export function toPikmin(r: PikminRow): Pikmin {
+export const toPikmin = (r: PikminRow): Pikmin => {
   return {
     id: r.id,
     categoryId: r.categoryId,
@@ -48,7 +48,7 @@ export function toPikmin(r: PikminRow): Pikmin {
 // ---------- 讀取 ----------
 
 /** GET /api/pikmins：全部未刪除的 pikmin，依建立順序 */
-export async function listPikmins(db: HttpDb, userId: string): Promise<PikminsResponse> {
+export const listPikmins = async (db: HttpDb, userId: string): Promise<PikminsResponse> => {
   const rows = await db
     .select()
     .from(pikmins)
@@ -64,7 +64,7 @@ export async function listPikmins(db: HttpDb, userId: string): Promise<PikminsRe
  * 同一使用者的寫入因此依序執行，也確保鎖的順序一致、不會互相死結。
  * progress_rev 用於 GET /api/categories 的 ETag（寫入可能改變解鎖狀態）。
  */
-async function bumpProgress(tx: Tx, userId: string): Promise<void> {
+const bumpProgress = async (tx: Tx, userId: string): Promise<void> => {
   const [row] = await tx
     .update(users)
     .set({ progressRev: sql`${users.progressRev} + 1` })
@@ -79,7 +79,7 @@ interface CategoryContext {
   unlocked: boolean
 }
 
-async function loadCategory(tx: Tx, userId: string, categoryId: string): Promise<CategoryContext> {
+const loadCategory = async (tx: Tx, userId: string, categoryId: string): Promise<CategoryContext> => {
   const vars = await tx
     .select({ id: variants.id, rare: variants.rare, colorId: variants.colorId })
     .from(variants)
@@ -89,7 +89,7 @@ async function loadCategory(tx: Tx, userId: string, categoryId: string): Promise
   return { id: categoryId, variants: vars, unlocked: await isUnlocked(tx, userId, categoryId) }
 }
 
-async function isUnlocked(tx: Tx, userId: string, categoryId: string): Promise<boolean> {
+const isUnlocked = async (tx: Tx, userId: string, categoryId: string): Promise<boolean> => {
   const [row] = await tx
     .select({ categoryId: userUnlocks.categoryId })
     .from(userUnlocks)
@@ -98,7 +98,7 @@ async function isUnlocked(tx: Tx, userId: string, categoryId: string): Promise<b
 }
 
 /** 已取得的 variant：至少一隻未刪除、status = decor 的 pikmin */
-async function acquiredVariants(tx: Tx, userId: string, categoryId: string): Promise<Set<string>> {
+const acquiredVariants = async (tx: Tx, userId: string, categoryId: string): Promise<Set<string>> => {
   const rows = await tx
     .selectDistinct({ variantId: pikmins.variantId })
     .from(pikmins)
@@ -119,7 +119,7 @@ async function acquiredVariants(tx: Tx, userId: string, categoryId: string): Pro
  * - status = decor 時必須有 variantId
  * - category 未解鎖時不可寫入 rare variant（409）
  */
-function normalize(ctx: CategoryContext, fields: PikminFields) {
+const normalize = (ctx: CategoryContext, fields: PikminFields) => {
   let colorId = fields.color === null ? null : colorIdOf(fields.color)
 
   if (fields.variantId !== null) {
@@ -156,12 +156,12 @@ function normalize(ctx: CategoryContext, fields: PikminFields) {
  * - 未解鎖，且 category 已完成 → 解鎖
  * - 其他情況不改變（野放、遊戲更新新增 variant 等）
  */
-async function settleUnlock(
+const settleUnlock = async (
   tx: Tx,
   userId: string,
   ctx: CategoryContext,
   before: ReadonlySet<string>
-): Promise<boolean> {
+): Promise<boolean> => {
   const after = await acquiredVariants(tx, userId, ctx.id)
 
   if (ctx.unlocked) {
@@ -198,11 +198,11 @@ const acquiredBefore = (tx: Tx, userId: string, ctx: CategoryContext) =>
  * id 已存在（不論屬於誰、是否已刪除）一律 409 id_conflict，且優先於其他檢查：
  * 前端重送時收到此錯誤，代表上次的請求其實已成功，應重新取得列表。
  */
-export async function createPikmin(
+export const createPikmin = async (
   tx: Tx,
   userId: string,
   body: CreatePikminBody
-): Promise<PikminWriteResponse> {
+): Promise<PikminWriteResponse> => {
   await bumpProgress(tx, userId)
 
   const [existing] = await tx.select({ id: pikmins.id }).from(pikmins).where(eq(pikmins.id, body.id))
@@ -224,12 +224,12 @@ export async function createPikmin(
 }
 
 /** PUT /api/pikmins/:id：整筆取代可編輯的欄位，categoryId 不可修改 */
-export async function updatePikmin(
+export const updatePikmin = async (
   tx: Tx,
   userId: string,
   id: string,
   body: UpdatePikminBody
-): Promise<PikminWriteResponse> {
+): Promise<PikminWriteResponse> => {
   await bumpProgress(tx, userId)
 
   const [existing] = await tx
@@ -255,7 +255,7 @@ export async function updatePikmin(
 }
 
 /** DELETE /api/pikmins/:id：軟刪除；已刪除時同樣回成功（重送安全） */
-export async function deletePikmin(tx: Tx, userId: string, id: string): Promise<PikminWriteResponse> {
+export const deletePikmin = async (tx: Tx, userId: string, id: string): Promise<PikminWriteResponse> => {
   await bumpProgress(tx, userId)
 
   // 不存在、已刪除或屬於其他使用者一律 404（與 PUT 一致）

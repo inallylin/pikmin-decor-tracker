@@ -8,6 +8,6 @@ export const COLOR_SWATCHES: Record<ColorCode, { color: string, textColor: strin
   purple: { color: '#8e24aa', textColor: '#fff' },
   white: { color: '#f5f5f5', textColor: '#333' },
   pink: { color: '#ec407a', textColor: '#fff' },
-  gray: { color: '#757575', textColor: '#fff' },
+  rock: { color: '#757575', textColor: '#fff' },
   ice: { color: '#4dd0e1', textColor: '#333' }
 }

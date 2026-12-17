@@ -8,7 +8,7 @@
       "_type": "workspace",
       "parentId": null,
       "name": "pikmin-decor-tracker API",
-      "description": "皮克敏飾品收藏追蹤器後端。使用前先在瀏覽器登入，把 cookie sid 的值貼到環境變數 sid（見 docs/insomnia.md）。",
+      "description": "皮克敏飾品收藏追蹤器後端。使用前先在前端登入，把 refresh token 貼到環境變數 refresh_token，再以「換發 access token」取得 access_token（見 docs/insomnia.md）。",
       "scope": "collection"
     },
     {
@@ -27,7 +27,8 @@
       "isPrivate": false,
       "data": {
         "base_url": "http://localhost:8787",
-        "sid": "",
+        "refresh_token": "",
+        "access_token": "",
         "pikmin_id": "6f1c2a4e-0b7d-4c3e-9a51-2d8e7f3b9c01",
         "pikmin_id_rainy": "0d9b6c3a-5e2f-4a17-8c4d-1b7e9f2a6c02",
         "pikmin_id_walk": "a3e5f7c9-2b4d-4f6a-9c8e-7d1b3f5a0c03",
@@ -45,13 +46,43 @@
       "_id": "req_01",
       "_type": "request",
       "parentId": "fld_auth",
-      "name": "Google 登入（請用瀏覽器開）",
-      "method": "GET",
-      "url": "{{ _.base_url }}/api/auth/google?returnTo=/",
-      "headers": [],
-      "description": "OAuth 需要瀏覽器完成。登入後在瀏覽器 DevTools → Application → Cookies 複製 sid 的值，貼到環境變數 sid。",
+      "name": "Google 登入（由前端完成）",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/auth/google",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "description": "授權碼需要前端以 PKCE 取得，無法在 Insomnia 單獨完成。請在前端登入後，從 DevTools → Application → Local Storage 複製 pikmin.refreshToken，貼到環境變數 refresh_token。這個請求只用來測試 400 / 401。",
       "metaSortKey": 1,
-      "body": {},
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"code\": \"x\",\n  \"codeVerifier\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\n  \"nonce\": \"x\"\n}"
+      },
+      "parameters": [],
+      "authentication": {}
+    },
+    {
+      "_id": "req_01b",
+      "_type": "request",
+      "parentId": "fld_auth",
+      "name": "換發 access token",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/auth/refresh",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "description": "回應的 accessToken 貼到環境變數 access_token（15 分鐘有效，過期後再送一次）。",
+      "metaSortKey": 2,
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"refreshToken\": \"{{ _.refresh_token }}\"\n}"
+      },
       "parameters": [],
       "authentication": {}
     },
@@ -59,18 +90,21 @@
       "_id": "req_02",
       "_type": "request",
       "parentId": "fld_auth",
-      "name": "登出",
+      "name": "登出（撤銷 refresh token，204）",
       "method": "POST",
       "url": "{{ _.base_url }}/api/auth/logout",
       "headers": [
         {
-          "name": "Cookie",
-          "value": "sid={{ _.sid }}"
+          "name": "Content-Type",
+          "value": "application/json"
         }
       ],
-      "description": "",
-      "metaSortKey": 2,
-      "body": {},
+      "description": "刪除後該 refresh token 無法再換發；也會讓前端那台裝置登出。",
+      "metaSortKey": 3,
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"refreshToken\": \"{{ _.refresh_token }}\"\n}"
+      },
       "parameters": [],
       "authentication": {}
     },
@@ -90,8 +124,8 @@
       "url": "{{ _.base_url }}/api/me",
       "headers": [
         {
-          "name": "Cookie",
-          "value": "sid={{ _.sid }}"
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token }}"
         }
       ],
       "description": "",
@@ -109,8 +143,8 @@
       "url": "{{ _.base_url }}/api/me",
       "headers": [
         {
-          "name": "Cookie",
-          "value": "sid={{ _.sid }}"
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token }}"
         }
       ],
       "description": "",
@@ -149,8 +183,8 @@
       "url": "{{ _.base_url }}/api/categories",
       "headers": [
         {
-          "name": "Cookie",
-          "value": "sid={{ _.sid }}"
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token }}"
         }
       ],
       "description": "回應標頭的 ETag 可貼到環境變數 etag，再用下一個請求測 304。",
@@ -168,8 +202,8 @@
       "url": "{{ _.base_url }}/api/categories",
       "headers": [
         {
-          "name": "Cookie",
-          "value": "sid={{ _.sid }}"
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token }}"
         },
         {
           "name": "If-None-Match",
@@ -198,8 +232,8 @@
       "url": "{{ _.base_url }}/api/pikmins",
       "headers": [
         {
-          "name": "Cookie",
-          "value": "sid={{ _.sid }}"
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token }}"
         }
       ],
       "description": "",
@@ -217,8 +251,8 @@
       "url": "{{ _.base_url }}/api/pikmins",
       "headers": [
         {
-          "name": "Cookie",
-          "value": "sid={{ _.sid }}"
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token }}"
         },
         {
           "name": "Content-Type",
@@ -243,8 +277,8 @@
       "url": "{{ _.base_url }}/api/pikmins/{{ _.pikmin_id }}",
       "headers": [
         {
-          "name": "Cookie",
-          "value": "sid={{ _.sid }}"
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token }}"
         },
         {
           "name": "Content-Type",
@@ -269,8 +303,8 @@
       "url": "{{ _.base_url }}/api/pikmins/{{ _.pikmin_id }}",
       "headers": [
         {
-          "name": "Cookie",
-          "value": "sid={{ _.sid }}"
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token }}"
         }
       ],
       "description": "",
@@ -288,8 +322,8 @@
       "url": "{{ _.base_url }}/api/pikmins",
       "headers": [
         {
-          "name": "Cookie",
-          "value": "sid={{ _.sid }}"
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token }}"
         },
         {
           "name": "Content-Type",
@@ -314,8 +348,8 @@
       "url": "{{ _.base_url }}/api/pikmins/{{ _.pikmin_id_rainy }}",
       "headers": [
         {
-          "name": "Cookie",
-          "value": "sid={{ _.sid }}"
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token }}"
         },
         {
           "name": "Content-Type",
@@ -340,8 +374,8 @@
       "url": "{{ _.base_url }}/api/pikmins",
       "headers": [
         {
-          "name": "Cookie",
-          "value": "sid={{ _.sid }}"
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token }}"
         },
         {
           "name": "Content-Type",
@@ -373,8 +407,8 @@
       "url": "{{ _.base_url }}/api/pikmins",
       "headers": [
         {
-          "name": "Cookie",
-          "value": "sid={{ _.sid }}"
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token }}"
         },
         {
           "name": "Content-Type",
@@ -413,8 +447,8 @@
       "url": "{{ _.base_url }}/api/pikmins/00000000-0000-4000-8000-000000000000",
       "headers": [
         {
-          "name": "Cookie",
-          "value": "sid={{ _.sid }}"
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token }}"
         },
         {
           "name": "Content-Type",
@@ -439,8 +473,8 @@
       "url": "{{ _.base_url }}/api/pikmins",
       "headers": [
         {
-          "name": "Cookie",
-          "value": "sid={{ _.sid }}"
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token }}"
         },
         {
           "name": "Content-Type",
@@ -465,8 +499,8 @@
       "url": "{{ _.base_url }}/api/pikmins",
       "headers": [
         {
-          "name": "Cookie",
-          "value": "sid={{ _.sid }}"
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token }}"
         },
         {
           "name": "Content-Type",
@@ -491,8 +525,8 @@
       "url": "{{ _.base_url }}/api/pikmins",
       "headers": [
         {
-          "name": "Cookie",
-          "value": "sid={{ _.sid }}"
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token }}"
         },
         {
           "name": "Content-Type",
@@ -517,8 +551,8 @@
       "url": "{{ _.base_url }}/api/pikmins",
       "headers": [
         {
-          "name": "Cookie",
-          "value": "sid={{ _.sid }}"
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token }}"
         },
         {
           "name": "Content-Type",
@@ -543,8 +577,8 @@
       "url": "{{ _.base_url }}/api/pikmins",
       "headers": [
         {
-          "name": "Cookie",
-          "value": "sid={{ _.sid }}"
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token }}"
         },
         {
           "name": "Content-Type",
@@ -576,8 +610,8 @@
       "url": "{{ _.base_url }}/api/export",
       "headers": [
         {
-          "name": "Cookie",
-          "value": "sid={{ _.sid }}"
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token }}"
         }
       ],
       "description": "",
@@ -595,8 +629,8 @@
       "url": "{{ _.base_url }}/api/import",
       "headers": [
         {
-          "name": "Cookie",
-          "value": "sid={{ _.sid }}"
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token }}"
         },
         {
           "name": "Content-Type",

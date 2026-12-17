@@ -35,6 +35,7 @@ const configs = [
             'vue/no-mutating-props': 'off',
             'eqeqeq': ['error', 'allow-null'],
             'vue/block-lang': 'off',
+            'vue/block-order': ['error', { order: ['script', 'template', 'style'] }],
             'vue/one-component-per-file': 'off',
             'comma-dangle': ['error', 'never'],
             '@typescript-eslint/consistent-type-imports': 'error',
@@ -43,7 +44,18 @@ const configs = [
             '@stylistic/brace-style': 'off',
             '@stylistic/comma-dangle': 'off',
             '@stylistic/indent': ['error', 2],
-            '@stylistic/space-before-function-paren': 'off',
+            // 與 Prettier 一致：async () =>、function () {}、function foo() {}
+            '@stylistic/space-before-function-paren': ['error', {
+                anonymous: 'always',
+                named: 'never',
+                asyncArrow: 'always'
+            }],
+            // 一律用 arrow function：const foo = async () => {}
+            'func-style': ['error', 'expression'],
+            'no-restricted-syntax': ['error', {
+                selector: 'VariableDeclarator > FunctionExpression[generator=false]',
+                message: '請改用 arrow function，例如 const foo = () => {}'
+            }],
             '@stylistic/quotes': ['error', 'single'],
             'vue/max-attributes-per-line': ['error', {
                 singleline: 3,
@@ -93,7 +105,36 @@ const webAbsoluteImports = {
     }
 }
 
-export default defineConfigWithVueTs(globalIgnores, configs, webAbsoluteImports, {
+// XSS：token 由 JS 保存，禁止插入 HTML 字串與動態執行程式碼（見 CLAUDE.md「安全規則」）
+const noHtmlInjection = {
+    files,
+    // no-implied-eval 只檢查宣告為全域的 setTimeout 等，這裡補上宣告
+    languageOptions: {
+        globals: Object.fromEntries(
+            ['setTimeout', 'setInterval', 'window', 'self', 'globalThis'].map(name => [name, 'readonly'])
+        )
+    },
+    rules: {
+        'vue/no-v-html': 'error',
+        'vue/no-v-text-v-html-on-component': 'error',
+        'no-eval': 'error',
+        'no-implied-eval': 'error',
+        'no-new-func': 'error',
+        'no-restricted-properties': ['error',
+            ...['innerHTML', 'outerHTML', 'insertAdjacentHTML', 'srcdoc'].map(property => ({
+                property,
+                message: '不可插入 HTML 字串（XSS）；請用 Vue 的文字插值'
+            })),
+            ...['write', 'writeln'].map(property => ({
+                object: 'document',
+                property,
+                message: '不可插入 HTML 字串（XSS）'
+            }))
+        ]
+    }
+}
+
+export default defineConfigWithVueTs(globalIgnores, configs, webAbsoluteImports, noHtmlInjection, {
     files,
     ignores
 })

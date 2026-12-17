@@ -1,3 +1,5 @@
 DATABASE_URL=postgresql://user:password@ep-xxx.ap-southeast-1.aws.neon.tech/neondb?sslmode=require
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
+# access token 簽章金鑰：openssl rand -base64 48
+JWT_SECRET=

@@ -13,7 +13,7 @@ export interface ApplyResult {
  * 每張表一個批次查詢（unnest），主資料變多也不會變慢。
  * 偵測到改 id、移除或搬移時拋錯，交由人工處理。
  */
-export async function applyCatalog(db: PoolClient, catalog: SeedCategory[]): Promise<ApplyResult> {
+export const applyCatalog = async (db: PoolClient, catalog: SeedCategory[]): Promise<ApplyResult> => {
   const log: string[] = []
 
   // 避免兩個 seed 同時執行

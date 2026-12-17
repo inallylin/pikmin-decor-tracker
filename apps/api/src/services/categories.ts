@@ -13,10 +13,10 @@ const NO_USER = '00000000-0000-0000-0000-000000000000'
  * ETag 由主資料版本、使用者與其 progress_rev 組成：解鎖狀態只會隨寫入改變，
  * 而每次寫入都會把 progress_rev 加一。包含 userId 是為了避免切換帳號時誤用快取。
  */
-export async function getCategories(
+export const getCategories = async (
   db: HttpDb,
   userId: string | null
-): Promise<{ etag: string, body: () => CategoriesResponse }> {
+): Promise<{ etag: string, body: () => CategoriesResponse }> => {
   const uid = userId ?? NO_USER
   // 一次往返取得所有資料；主資料很小，304 時多傳的資料可以接受
   const [meta, rev, cats, vars, unlocks] = await db.batch([

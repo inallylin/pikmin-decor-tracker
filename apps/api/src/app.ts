@@ -22,11 +22,16 @@ const conflict = (body: ConflictError) => body
  * 與執行環境無關的 Hono app。Workers 入口在 index.ts；
  * 搬到 Node 時改用 @hono/node-server 啟動同一個 app。
  */
-export function createApp() {
+export const createApp = () => {
   const app = new Hono<AppEnv>()
 
+  // 不使用 cookie，不需 credentials；ETag 需公開，前端跨網域時才讀得到
   app.use('/api/*', async (c, next) =>
-    cors({ origin: c.env.WEB_ORIGIN, credentials: true })(c, next))
+    cors({
+      origin: c.env.WEB_ORIGIN,
+      allowHeaders: ['Authorization', 'Content-Type', 'If-None-Match'],
+      exposeHeaders: ['ETag']
+    })(c, next))
 
   // 錯誤回應一律為 { error: '<代碼>', ... }，代碼見 CLAUDE.md「API」
   app.onError((err, c) => {

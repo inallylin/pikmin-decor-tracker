@@ -8,6 +8,6 @@
   "vars": {
     "WEB_ORIGIN": "http://localhost:5173"
   }
-  // 機密（DATABASE_URL、GOOGLE_CLIENT_ID、GOOGLE_CLIENT_SECRET）：
+  // 機密（DATABASE_URL、GOOGLE_CLIENT_ID、GOOGLE_CLIENT_SECRET、JWT_SECRET）：
   //   本機放 .dev.vars，正式環境用 `wrangler secret put <NAME>`
 }

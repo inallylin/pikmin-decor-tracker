@@ -12,16 +12,14 @@
   },
   "dependencies": {
     "@pikmin/shared": "workspace:*",
-    "idb": "^8.0.4",
     "naive-ui": "^2.45.3",
     "pinia": "^4.1.0",
     "vue": "^3.5.47",
+    "vue-router": "^5.7.2",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^6.1.1",
-    "fake-indexeddb": "^6.2.9",
-    "happy-dom": "^21.0.4",
     "vite": "^8.4.3",
     "vue-tsc": "^3.4.1"
   }

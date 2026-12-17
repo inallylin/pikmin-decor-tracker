@@ -1,14 +1,11 @@
 import {
-  CatalogSchema,
+  AccessTokenResponseSchema,
+  LoginResponseSchema,
   MeResponseSchema,
-  OpConflictResponseSchema,
-  ProgressResponseSchema,
-  WriteResponseSchema,
-  type Catalog,
-  type MeResponse,
-  type Op,
-  type ProgressResponse,
-  type WriteResponse
+  type AccessTokenResponse,
+  type GoogleLoginBody,
+  type LoginResponse,
+  type MeResponse
 } from '@pikmin/shared'
 
 const BASE = import.meta.env.VITE_API_BASE ?? ''
@@ -24,15 +21,42 @@ export class ApiError extends Error {
   }
 }
 
-/** 連不上伺服器（離線、DNS、CORS 等），應稍後重試 */
+/** 連不上伺服器（斷線、DNS、CORS 等） */
 export class NetworkError extends Error {}
 
-async function request(path: string, init?: RequestInit): Promise<Response> {
-  let res: Response
+/** 由 auth store 提供：取得 access token、在 401 時換發（失敗回傳 null） */
+export interface AuthHooks {
+  getAccessToken(): Promise<string | null>
+  refreshAccessToken(): Promise<string | null>
+}
+
+let authHooks: AuthHooks | null = null
+
+/** auth store 建立時呼叫；client 不直接依賴 store，避免循環 import */
+export const configureAuth = (hooks: AuthHooks): void => {
+  authHooks = hooks
+}
+
+const send = async (path: string, init: RequestInit, token: string | null): Promise<Response> => {
+  const headers = new Headers(init.headers)
+  if (token) headers.set('Authorization', `Bearer ${token}`)
   try {
-    res = await fetch(`${BASE}${path}`, { credentials: 'include', ...init })
+    return await fetch(`${BASE}${path}`, { ...init, headers })
   } catch (e) {
     throw new NetworkError(e instanceof Error ? e.message : String(e))
+  }
+}
+
+/**
+ * 呼叫 API。auth 為 true 時帶 access token；收到 401 時換發一次並重送原請求
+ * （POST /api/pikmins 沿用同一個 id，重送安全）。換發失敗時由 auth store 清除登入狀態。
+ */
+const request = async (path: string, init: RequestInit = {}, { auth = true } = {}): Promise<Response> => {
+  let token = auth && authHooks ? await authHooks.getAccessToken() : null
+  let res = await send(path, init, token)
+  if (res.status === 401 && token && authHooks) {
+    token = await authHooks.refreshAccessToken()
+    if (token) res = await send(path, init, token)
   }
   if (!res.ok && res.status !== 304) {
     const body = (await res.json().catch(() => null)) as { error?: string } | null
@@ -41,56 +65,29 @@ async function request(path: string, init?: RequestInit): Promise<Response> {
   return res
 }
 
-function json(body: unknown): RequestInit {
-  return { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }
+const json = (body: unknown): RequestInit => {
+  return { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }
 }
 
-export async function fetchCatalog(): Promise<Catalog> {
-  const res = await request('/api/catalog')
-  return CatalogSchema.parse(await res.json())
+// ---------- 登入（不帶 access token） ----------
+
+export const postGoogleLogin = async (body: GoogleLoginBody): Promise<LoginResponse> => {
+  const res = await request('/api/auth/google', json(body), { auth: false })
+  return LoginResponseSchema.parse(await res.json())
 }
 
-/** 目前登入的使用者；未登入回傳 null */
-export async function fetchMe(): Promise<MeResponse | null> {
-  try {
-    const res = await request('/api/me')
-    return MeResponseSchema.parse(await res.json())
-  } catch (e) {
-    if (e instanceof ApiError && e.status === 401) return null
-    throw e
-  }
+export const postRefresh = async (refreshToken: string): Promise<AccessTokenResponse> => {
+  const res = await request('/api/auth/refresh', json({ refreshToken }), { auth: false })
+  return AccessTokenResponseSchema.parse(await res.json())
 }
 
-/** 整頁導向後端開始 Google 登入，完成後回到目前頁面 */
-export function login(): void {
-  const returnTo = window.location.pathname + window.location.search
-  window.location.href = `${BASE}/api/auth/google?returnTo=${encodeURIComponent(returnTo)}`
+export const postLogout = async (refreshToken: string): Promise<void> => {
+  await request('/api/auth/logout', json({ refreshToken }), { auth: false })
 }
 
-export async function logout(): Promise<void> {
-  await request('/api/auth/logout', { method: 'POST' })
-}
+// ---------- 帳號 ----------
 
-/** 我的進度；since 省略時取全部 */
-export async function fetchProgress(since?: number): Promise<ProgressResponse> {
-  const res = await request(since === undefined ? '/api/me/progress' : `/api/me/progress?since=${since}`)
-  return ProgressResponseSchema.parse(await res.json())
-}
-
-export async function postOps(ops: Op[]): Promise<WriteResponse> {
-  const res = await request('/api/me/ops', { method: 'POST', ...json({ ops }) })
-  return WriteResponseSchema.parse(await res.json())
-}
-
-/** 若錯誤是「某個操作數量不足」的 409，回傳該 opId */
-export function conflictingOpId(e: unknown): string | null {
-  if (!(e instanceof ApiError) || e.status !== 409) return null
-  const parsed = OpConflictResponseSchema.safeParse(e.body)
-  return parsed.success ? parsed.data.opId : null
-}
-
-/** 手動解鎖（true）或取消解鎖（false） */
-export async function setUnlock(categoryId: string, unlocked: boolean): Promise<WriteResponse> {
-  const res = await request(`/api/me/unlocks/${encodeURIComponent(categoryId)}`, { method: unlocked ? 'PUT' : 'DELETE' })
-  return WriteResponseSchema.parse(await res.json())
+export const fetchMe = async (): Promise<MeResponse> => {
+  const res = await request('/api/me')
+  return MeResponseSchema.parse(await res.json())
 }

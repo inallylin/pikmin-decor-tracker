@@ -1,21 +1,31 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { NButton, NSpace, NText, useMessage } from 'naive-ui'
-import { login } from '@/api/client'
 import { useAuthStore } from '@/stores/auth'
 
 const auth = useAuthStore()
+const route = useRoute()
 const message = useMessage()
-const loggingOut = ref(false)
+const busy = ref(false)
 
-async function onLogout() {
-  loggingOut.value = true
+const onLogin = async () => {
+  busy.value = true
+  try {
+    // 整頁導向 Google，成功時不會回到這裡
+    await auth.login(route.fullPath)
+  } catch (e) {
+    message.error(e instanceof Error ? e.message : '無法開始登入')
+    busy.value = false
+  }
+}
+
+const onLogout = async () => {
+  busy.value = true
   try {
     await auth.logout()
-  } catch (_e) {
-    message.error('登出失敗，請再試一次')
   } finally {
-    loggingOut.value = false
+    busy.value = false
   }
 }
 </script>
@@ -23,12 +33,14 @@ async function onLogout() {
 <template>
   <NSpace v-if="auth.me" align="center">
     <NText>{{ auth.me.displayName ?? auth.me.email ?? '已登入' }}</NText>
-    <NButton size="small" :loading="loggingOut" @click="onLogout">登出</NButton>
+    <NButton size="small" :loading="busy" @click="onLogout">登出</NButton>
   </NSpace>
   <NButton
-v-else type="primary"
-size="small"
-@click="login">
-使用 Google 登入
-</NButton>
+    v-else-if="auth.ready && !auth.loadError"
+    type="primary"
+    size="small"
+    :loading="busy"
+    @click="onLogin">
+    使用 Google 登入
+  </NButton>
 </template>

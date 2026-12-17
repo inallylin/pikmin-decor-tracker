@@ -2,7 +2,7 @@
 
 追蹤 Pikmin Bloom 飾品皮克敏的收集進度。需要多裝置同步、多使用者，進度一律存在後端。
 
-> **規格變更進行中**：資料庫、seed、shared、API 已改為 pikmin / RESTful 設計；主資料也已改為 types 格式（自動組成 variant id、移除 name、rock）；資料流改為完全線上（不做離線、`GET /api/pikmins` 不再有 since）。前端仍是舊的數量模型，目前無法使用（`apps/web` 的 typecheck 與測試會失敗）。登入改為不使用 cookie 的 refresh / access token（見「登入」），程式尚未修改。待辦見文末「規格變更：程式碼待改」。
+> **規格變更進行中**：資料庫、seed、shared、API 已改為 pikmin / RESTful 設計；主資料也已改為 types 格式（自動組成 variant id、移除 name、rock）；資料流改為完全線上（不做離線、`GET /api/pikmins` 不再有 since）。登入已改為不使用 cookie 的 refresh / access token（見「登入」），前後端皆完成。前端目前只有登入功能，收藏介面待重新討論。待辦見文末「規格變更：程式碼待改」。
 
 ## 技術選型（已定案）
 
@@ -11,6 +11,7 @@
 | 前端 | Vue 3 + TypeScript，部署於 Cloudflare Pages |
 | UI 元件 | Naive UI（個別 import，不用自動 import 外掛） |
 | 前端狀態 | Pinia |
+| 前端路由 | Vue Router（`/`、`/auth/callback/google`） |
 | 後端 | Hono（TypeScript），部署於 Cloudflare Workers Free |
 | 資料庫 | PostgreSQL，Neon Free（新加坡區域） |
 | ORM | Drizzle（搭配 Neon serverless driver） |
@@ -47,6 +48,9 @@
 ## 程式碼慣例
 
 - 風格依 ESLint：不加分號、單引號、無尾逗號、縮排 2。修改後執行 `pnpm lint`（可用 `pnpm lint:fix`）。
+- 函式一律寫成 arrow function：`const onLogout = async () => { ... }`，不用 `function` 宣告或 `const f = function () {}`（ESLint `func-style`、`no-restricted-syntax` 強制；generator 例外）。arrow function 不會 hoist，須先定義再於模組頂層呼叫。
+- 函式括號前的空格依 Prettier 慣例：`async () =>` 的 `async` 後面加空格（ESLint `@stylistic/space-before-function-paren`）。
+- Vue 單檔元件的區塊順序：`<script>` → `<template>` → `<style>`（ESLint `vue/block-order` 強制）。
 - `apps/web/src` 一律以 `@/` 絕對路徑 import，禁止 `./`、`../`（ESLint 強制）。
 - `apps/api` 的 tsconfig 分為 `tsconfig.app.json`（Worker，無 Node 型別）與 `tsconfig.node.json`（`drizzle.config.ts`）。
 - 服務層（`apps/api/src/services`）不依賴 HTTP 框架，以錯誤類別表示失敗，由 `app.onError` 統一轉成狀態碼。
@@ -55,11 +59,14 @@
 
 ```
 apps/web        Vue 前端
-  src/stores      Pinia store（auth、categories、pikmins）
-  src/lib         API 呼叫與純函式
-  src/components  元件；src/pages 頁面
+  src/api         API 呼叫（帶 access token、401 換發後重送）
+  src/stores      Pinia store（auth；categories、pikmins 待做）
+  src/lib         純函式（PKCE、returnTo 檢查）
+  src/components  元件；src/pages 頁面；src/router.ts 路由
 apps/api        Hono 後端（Workers）
   src/routes      路由（只負責驗證輸入與開交易）
+  src/auth        Google 換 token、refresh / access token
+  src/middleware  requireAuth（驗證 Authorization 的 JWT）
   src/services    商業邏輯（pikmin、解鎖）與錯誤類別
   scripts/        db-reset（重建資料庫）、smoke（API smoke test）
 packages/shared Zod schema、型別、顏色常數、完成判定
@@ -68,7 +75,7 @@ seed/           主資料 YAML 與 seed 腳本
 
 ## 開發
 
-- 機密：`apps/api/.dev.vars`（`DATABASE_URL`、`GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET`、`JWT_SECRET`）、`seed/.env`（`DATABASE_URL`）。修改 `.dev.vars` 後需重啟 wrangler。
+- 機密：`apps/api/.dev.vars`（`DATABASE_URL`、`GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET`、`JWT_SECRET`）、`seed/.env`（`DATABASE_URL`）。修改 `.dev.vars` 後需重啟 wrangler。前端 `apps/web/.env.local` 的 `VITE_GOOGLE_CLIENT_ID`（與 `GOOGLE_CLIENT_ID` 相同，不是機密）。
 - 啟動：`pnpm dev:api`（wrangler，:8787）、`pnpm dev:web`（Vite，:5173，`/api` 轉給 wrangler）。
 - 資料庫：草稿階段不使用 migration。改了 `apps/api/src/db/schema.ts` 後執行 `pnpm db:reset`：清空整個資料庫 → `drizzle-kit push` 依 schema 重建 → seed。所有資料（含使用者、refresh token）都會刪除，需重新登入。只改主資料時執行 `pnpm seed` 即可。正式上線前再改回 migration。
 - API smoke test：先 `pnpm dev:api`，再 `pnpm smoke`（`apps/api/scripts/smoke.ts`）。在資料庫建立暫時使用者並於結束時刪除，依賴 `seed/catalog.yaml` 的範例主資料；改了後端行為時一併更新。
@@ -369,9 +376,9 @@ type CategoriesResponse = {
 - 撤銷 = 刪除資料列：登出刪除該支；刪除帳號時連同刪除（cascade）。
 - Google 登入由前端主導（PKCE），伺服器不暫存登入狀態：
   1. 前端產生 `code_verifier`、`state`、`nonce`，與 `returnTo` 一起存入 sessionStorage，導向 Google（scope `openid email profile`）。
-  2. Google 導回前端頁面 `${WEB_ORIGIN}/auth/callback`（Google Console 的 redirect URI），前端檢查 `state`。
+  2. Google 導回前端頁面 `${WEB_ORIGIN}/auth/callback/google`（Google Console 的 redirect URI），前端檢查 `state`。callback 依登入方式分開（`/auth/callback/<provider>`），方便日後擴充其他登入方式。
   3. 前端呼叫 `POST /api/auth/google { code, codeVerifier, nonce }`；後端以 client secret 換 token、驗證 id_token 與 nonce，建立或更新 `users`、建立 refresh token，回應 `{ accessToken, expiresIn, refreshToken }`。失敗回 401。
-  4. 前端清除 sessionStorage 的登入狀態，導向 `returnTo`（只接受站內相對路徑）。
+  4. 前端清除 sessionStorage 的登入狀態，導向 `returnTo`（只接受站內相對路徑，檢查規則見「安全規則」的 XSS）。
 - `POST /api/auth/refresh` 回應 `{ accessToken, expiresIn }`。
 - 前端保存：refresh token 放 localStorage（重新整理、多分頁共用）；access token 只放記憶體，各分頁各自換發。
 - 前端換發時機：啟動時（有 refresh token 就先換）、到期前約 1 分鐘、API 回 401 時換發一次並重送原請求（`POST /api/pikmins` 沿用同一個 `id`，重送安全）。換發回 401 → 清除 token、回到登入頁。
@@ -382,9 +389,38 @@ type CategoriesResponse = {
 - `user_id` 一律從 access token 取得，絕不從請求內容讀取。
 - 所有輸入以 Zod 驗證。
 - 寫入類 API 與 `POST /api/auth/*` 加速率限制。
-- token 由 JS 保存，XSS 即可偷走 refresh token：前端不使用 `v-html` 等插入未信任 HTML 的寫法，正式環境加上嚴格的 CSP。
 - 不使用 cookie，因此不需要 CSRF 防護；CORS 只允許 `WEB_ORIGIN`（不需 credentials）。
 - 提供帳號刪除（連同所有資料）。
+
+### XSS
+
+token 由 JS 保存，XSS 即可偷走 refresh token 並在別處長期使用，因此以下規則一律遵守：
+
+- 不插入 HTML 字串：不使用 `v-html`、`innerHTML`、`outerHTML`、`insertAdjacentHTML`、`document.write`；不使用 `eval`、`new Function`、字串形式的 `setTimeout`；不在執行期把字串編譯成 template；不以使用者輸入決定 `<component :is>` 或 `h()` 的標籤。以上由 ESLint 強制（`vue/no-v-html`、`vue/no-v-text-v-html-on-component`、`no-eval`、`no-implied-eval`、`no-new-func`、`no-restricted-properties`）。
+- 第三方套件同樣不可傳入 HTML 字串（例如圖表 tooltip 的 formatter、Markdown 渲染）；翻譯字串不含 HTML，也不把使用者輸入組進翻譯字串。
+- 網址屬性：Vue 不檢查 `:href`、`:src` 的內容。使用者輸入的網址（日後若有）綁到 `:href` 前只允許 `https:` / `http:`。主資料的 `imageUrl` 已由 seed 限定 `https://`。
+- `returnTo`：只接受以單一 `/` 開頭、第二個字元不是 `/` 或 `\`、不含控制字元的字串（擋 `javascript:`、`//evil.com`、`/\evil.com`；瀏覽器會移除 tab、換行，`/\t/evil.com` 會變成 `//evil.com`），不符合時改為 `/`（`src/lib/returnTo.ts`）；以 router 導向（callback 用 `replace`，不留在瀏覽紀錄），不寫入 `location.href`。
+- `postMessage` 的接收端一律檢查 `event.origin`（目前沒有使用）。
+- 照片上傳（日後實作）：只允許 jpeg / png / webp，`Content-Type` 由伺服器決定；放在與前端不同的網域（R2 自訂網域），避免上傳的 SVG / HTML 在前端網域執行。
+- API 只回 JSON（`c.json`），不把輸入反射成 HTML。
+- 供應鏈：保留 lockfile，定期 `pnpm audit`；不從外部 CDN 載入 script，也不加入分析或廣告 script。
+- 正式環境加上 CSP（Pages 的 `_headers`），作為最後防線：
+
+  ```
+  default-src 'self';
+  script-src 'self';
+  connect-src 'self' <API 網域>;
+  img-src 'self' <R2 網域> https://lh3.googleusercontent.com;
+  object-src 'none';
+  base-uri 'none';
+  frame-ancestors 'none';
+  require-trusted-types-for 'script'
+  ```
+
+  - `script-src 'self'`：禁止 inline script 與 eval（Vite 正式版 build 不需要 `unsafe-eval`）。
+  - `connect-src`：即使被注入，也難以把 token 送往其他網域。
+  - `require-trusted-types-for 'script'`：讓 `innerHTML` 等寫法直接失效（Chromium 系瀏覽器）。
+  - Naive UI 在執行期插入 `<style>`，`style-src` 可能需要 `'unsafe-inline'` 或 nonce（只影響 CSS）。上線前實測，確認 Naive UI 與 Trusted Types 相容。
 
 ## 主資料
 
@@ -485,22 +521,23 @@ categories:
 
 - 主資料完整內容（所有 category、variant 與圖片）
 - 正式環境的網域配置：前後端是否同源（Pages 轉送 `/api`，或分開網域並開 CORS；登入不使用 cookie，兩者皆可）、R2 圖片的自訂網域
+- 多種登入方式（Apple、Facebook 等）：繼續自己做，或改用 Auth0（PKCE + JS 保存的 refresh token + JWT，結構與目前最接近；改用時移除 `refresh_tokens` 與 `/api/auth/*`，後端改以 JWKS 驗證，`users` 改以 Auth0 的使用者 id 識別）
+- 帳號密碼登入（若自己做）：寄信（驗證信、忘記密碼）用 Resend，需要自己的網域（SPF / DKIM）；密碼雜湊超過 Workers Free 每請求 10ms CPU，需升級 Workers 付費版或搬到 Node 主機；`users.google_sub` 需改為可為 NULL 或拆出身分表
 
 ## 規格變更：程式碼待改
 
-pikmin 設計、主資料格式變更、改為完全線上的資料庫、seed、shared、API 已完成。
+pikmin 設計、主資料格式變更、改為完全線上的資料庫、seed、shared、API、token 登入（前後端）、XSS 的 ESLint 規則與 `returnTo` 檢查已完成。
 
-登入改為 token（見「登入」）：
+正式部署時：
 
-- 後端：`sessions` 改為 `refresh_tokens`；移除 cookie 相關程式（`middleware/session.ts`、`GET /api/auth/google`、callback）；新增 `POST /api/auth/google`、`/refresh`、改寫 `/logout`；middleware 改為驗證 `Authorization` 的 JWT；新增 `JWT_SECRET`。
-- Google Console 的 redirect URI 改為 `${WEB_ORIGIN}/auth/callback`。
-- 前端：PKCE 登入流程與 `/auth/callback` 頁面、token 保存與換發、API 呼叫帶 header 與 401 重送。
-- 更新 `scripts/smoke.ts`（改為直接建立 refresh token 或簽發 access token）與 `docs/insomnia.json`。
+- Google Console 加上正式環境的 redirect URI `${WEB_ORIGIN}/auth/callback/google`。
+- CSP 加入 `_headers`。
 
 剩下前端（下一輪討論介面後再改）：
 
 - 改用 `GET /api/categories`（ETag）、`GET /api/pikmins`、`POST` / `PUT` / `DELETE /api/pikmins`，依「前端資料流」的規則處理回應與錯誤碼。
-- 移除離線相關程式：IndexedDB（`lib/localdb.ts`、`idb` 套件）、寫入佇列與重試、Web Locks、BroadcastChannel、舊的 `stores/progress.ts`。
+- 首頁目前只有登入；舊的元件與離線相關程式已刪除，收藏介面重新設計。
+- `visibilitychange` 回到前景時重新取得資料、斷線恢復後重新載入（auth 已處理 `online`）。
 - 寫入前在本機檢查 rare 與解鎖的不變條件。
 - 加入 en / zh 翻譯（見「翻譯」），取代主資料原本的 name。
 - 元件改為依 `type` 分組顯示 variant，格子的數量以 shared 的 `countsByVariant` 統計；新增 pikmin 的建立、編輯、刪除介面。

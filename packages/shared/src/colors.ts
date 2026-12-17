@@ -24,11 +24,11 @@ export const PIKMIN_COLORS: readonly PikminColor[] = COLOR_CODES.map((code, i) =
   sortOrder: i + 1
 }))
 
-export function colorIdOf(code: ColorCode): number {
+export const colorIdOf = (code: ColorCode): number => {
   return COLOR_CODES.indexOf(code) + 1
 }
 
-export function colorCodeOf(id: number): ColorCode {
+export const colorCodeOf = (id: number): ColorCode => {
   const code = COLOR_CODES[id - 1]
   if (!code) throw new Error(`Unknown color id: ${id}`)
   return code

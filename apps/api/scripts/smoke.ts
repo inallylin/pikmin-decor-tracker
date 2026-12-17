@@ -1,48 +1,62 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
+import { sign } from 'hono/jwt'
 import pg from 'pg'
-import { databaseUrl } from './env'
+import { databaseUrl, jwtSecret } from './env'
 
 /*
  * API smoke test：對執行中的 API（預設 wrangler dev，:8787）逐一呼叫並檢查回應。
- * - 直接在資料庫建立兩個暫時使用者與 session，結束時刪除（不會動到真實帳號）。
+ * - 直接在資料庫建立兩個暫時使用者與 refresh token、以 JWT_SECRET 簽發 access token，結束時刪除（不會動到真實帳號）。
  * - 依賴 seed/catalog.yaml 的範例主資料（forest、bakery、sushi、academy、weather-rainy）。
  * 用法：先 `pnpm dev:api`，再 `pnpm smoke`（可用 SMOKE_API 指定其他位址）。
  */
 
 type Res = { status: number, etag: string | null, body: any }
-type User = { id: string, token: string }
+type User = { id: string, token: string, refreshToken: string }
 
 const API = process.env.SMOKE_API ?? 'http://localhost:8787'
 const db = new pg.Client({ connectionString: databaseUrl() })
 await db.connect()
 
-async function makeUser(label: string): Promise<User> {
-  const token = randomBytes(32).toString('base64url')
+const secret = jwtSecret()
+const sha256 = (s: string) => createHash('sha256').update(s).digest('hex')
+
+/** 與後端相同格式的 access token；exp 可指定成過去的時間來測試過期 */
+const accessToken = async (userId: string, ttlSeconds = 15 * 60): Promise<string> => {
+  const iat = Math.floor(Date.now() / 1000)
+  return sign({ sub: userId, iat, exp: iat + ttlSeconds }, secret, 'HS256')
+}
+
+const insertRefreshToken = async (userId: string, lastUsed = 'now()'): Promise<string> => {
+  const refreshToken = randomBytes(32).toString('base64url')
+  await db.query(
+    `INSERT INTO refresh_tokens (id, user_id, last_used_at) VALUES ($1, $2, ${lastUsed})`,
+    [sha256(refreshToken), userId]
+  )
+  return refreshToken
+}
+
+const makeUser = async (label: string): Promise<User> => {
   const { rows: [u] } = await db.query<{ id: string }>(
     'INSERT INTO users (google_sub, display_name) VALUES (\'test:smoke-\' || gen_random_uuid(), $1) RETURNING id',
     [label]
   )
-  await db.query(
-    'INSERT INTO sessions (id, user_id, expires_at) VALUES ($1, $2, now() + interval \'1 hour\')',
-    [createHash('sha256').update(token).digest('hex'), u!.id]
-  )
-  return { id: u!.id, token }
+  return { id: u!.id, token: await accessToken(u!.id), refreshToken: await insertRefreshToken(u!.id) }
 }
 
 let pass = 0
 let fail = 0
-function check(name: string, cond: boolean, extra?: unknown) {
+const check = (name: string, cond: boolean, extra?: unknown) => {
   if (cond) pass++
   else fail++
   const detail = !cond && extra !== undefined ? `  → ${JSON.stringify(extra)?.slice(0, 400)}` : ''
   console.log(`${cond ? 'PASS' : 'FAIL'}  ${name}${detail}`)
 }
 
-async function call(user: User | null, method: string, path: string, body?: unknown, headers: Record<string, string> = {}): Promise<Res> {
+const call = async (user: User | null, method: string, path: string, body?: unknown, headers: Record<string, string> = {}): Promise<Res> => {
   const res = await fetch(API + path, {
     method,
     headers: {
-      ...(user ? { cookie: `sid=${user.token}` } : {}),
+      ...(user ? { authorization: `Bearer ${user.token}` } : {}),
       ...(body ? { 'content-type': 'application/json' } : {}),
       ...headers
     },
@@ -61,8 +75,49 @@ try {
   const B = await makeUser('smoke B')
   users.push(A, B)
 
+  // ---------- 登入 token ----------
+  let r = await call(A, 'GET', '/api/me')
+  check('access token：GET /api/me', r.status === 200 && r.body.id === A.id && r.body.displayName === 'smoke A', r.body)
+  r = await call(null, 'GET', '/api/me', null, { authorization: `Bearer ${await accessToken(A.id, -60)}` })
+  check('過期的 access token：401', r.status === 401 && r.body.error === 'unauthorized', r)
+  r = await call(null, 'GET', '/api/me', null, { authorization: `Bearer ${(await sign({ sub: A.id, iat: 0, exp: 9999999999 }, 'wrong-secret', 'HS256'))}` })
+  check('簽章錯誤的 access token：401', r.status === 401, r)
+  r = await call(null, 'GET', '/api/me', null, { authorization: 'Basic abc' })
+  check('非 Bearer 的 Authorization：401', r.status === 401, r)
+  r = await call(null, 'GET', '/api/categories', null, { authorization: 'Bearer nope' })
+  check('categories 帶無效 token：401（不當成未登入）', r.status === 401, r)
+  r = await call(null, 'GET', '/api/me', null, { cookie: 'sid=whatever' })
+  check('cookie 不再有效：401', r.status === 401, r)
+
+  r = await call(null, 'POST', '/api/auth/refresh', { refreshToken: A.refreshToken })
+  check('refresh：回應 accessToken、expiresIn，不輪替', r.status === 200 && typeof r.body.accessToken === 'string' && r.body.expiresIn === 900 && !('refreshToken' in r.body), r.body)
+  const refreshed = r.body.accessToken as string
+  r = await call(null, 'GET', '/api/me', null, { authorization: `Bearer ${refreshed}` })
+  check('換發的 access token 可用', r.status === 200 && r.body.id === A.id, r.body)
+  r = await call(null, 'POST', '/api/auth/refresh', { refreshToken: A.refreshToken })
+  check('同一支 refresh token 可重複換發', r.status === 200, r.status)
+  r = await call(null, 'POST', '/api/auth/refresh', { refreshToken: 'nope' })
+  check('不存在的 refresh token：401', r.status === 401 && r.body.error === 'unauthorized', r)
+  r = await call(null, 'POST', '/api/auth/refresh', {})
+  check('refresh 缺少 refreshToken：400', r.status === 400 && r.body.error === 'invalid_request', r.body)
+  const stale = await insertRefreshToken(A.id, 'now() - interval \'91 days\'')
+  r = await call(null, 'POST', '/api/auth/refresh', { refreshToken: stale })
+  const staleRows = (await db.query('SELECT 1 FROM refresh_tokens WHERE id = $1', [sha256(stale)])).rowCount
+  check('閒置超過 90 天：401 並刪除', r.status === 401 && staleRows === 0, { status: r.status, staleRows })
+  const device2 = await insertRefreshToken(A.id)
+  r = await call(null, 'POST', '/api/auth/logout', { refreshToken: device2 })
+  check('logout：204', r.status === 204, r.status)
+  r = await call(null, 'POST', '/api/auth/refresh', { refreshToken: device2 })
+  check('logout 後無法換發', r.status === 401, r.status)
+  r = await call(null, 'POST', '/api/auth/refresh', { refreshToken: A.refreshToken })
+  check('其他裝置的 refresh token 不受影響', r.status === 200, r.status)
+  r = await call(null, 'POST', '/api/auth/logout', { refreshToken: device2 })
+  check('重複 logout：仍 204', r.status === 204, r.status)
+  r = await call(null, 'POST', '/api/auth/google', { code: 'x', codeVerifier: 'short', nonce: 'n' })
+  check('google 登入 codeVerifier 太短：400', r.status === 400, r.body)
+
   // ---------- categories ----------
-  let r = await call(null, 'GET', '/api/categories')
+  r = await call(null, 'GET', '/api/categories')
   const forest = r.body.find((c: any) => c.id === 'forest')
   check('未登入 categories：全部 locked、包含 rare variant', r.status === 200 && r.body.every((c: any) => c.locked) && forest.variants.some((v: any) => v.rare), r.body?.length)
   check('variant 有自動組成的 id 與 type / rare / color，沒有 name', forest.variants[0].id === 'forest-acorn-red' && forest.variants[0].type === 'acorn' && forest.variants[0].rare === false && forest.variants[0].color === 'red' && !('name' in forest.variants[0]) && !('name' in forest), forest.variants[0])

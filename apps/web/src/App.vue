@@ -10,7 +10,7 @@ import {
   useOsTheme,
   zhTW
 } from 'naive-ui'
-import HomePage from '@/pages/HomePage.vue'
+import { RouterView } from 'vue-router'
 
 // 跟隨系統深淺色
 const osTheme = useOsTheme()
@@ -22,7 +22,7 @@ const theme = computed(() => (osTheme.value === 'dark' ? darkTheme : null))
     <NGlobalStyle></NGlobalStyle>
     <NMessageProvider>
       <NDialogProvider>
-        <HomePage></HomePage>
+        <RouterView></RouterView>
       </NDialogProvider>
     </NMessageProvider>
   </NConfigProvider>

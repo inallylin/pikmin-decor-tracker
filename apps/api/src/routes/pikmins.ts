@@ -7,12 +7,12 @@ import {
 import { createHttpDb, withPoolDb } from '../db/client'
 import type { AppEnv } from '../env'
 import { validate } from '../lib/validate'
-import { requireSession } from '../middleware/session'
+import { requireAuth } from '../middleware/auth'
 import { createPikmin, deletePikmin, listPikmins, updatePikmin } from '../services/pikmins'
 
 // TODO: 寫入類 API 加速率限制
 export const pikminsRoutes = new Hono<AppEnv>()
-  .use(requireSession)
+  .use(requireAuth)
 
   // 列表：全部未刪除
   .get('/', async (c) => c.json(await listPikmins(createHttpDb(c.env.DATABASE_URL), c.get('userId'))))
@@ -34,7 +34,7 @@ export const pikminsRoutes = new Hono<AppEnv>()
     return c.json(response)
   })
 
-  // 刪除：軟刪除，已刪除時同樣回成功
+  // 刪除：軟刪除，已刪除時回 404
   .delete('/:id', validate('param', PikminIdParamsSchema), async (c) => {
     const { id } = c.req.valid('param')
     const response = await withPoolDb(c.env.DATABASE_URL, db =>

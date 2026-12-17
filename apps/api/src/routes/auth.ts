@@ -1,78 +1,45 @@
-import { eq, sql } from 'drizzle-orm'
+import { and, eq, gt, sql } from 'drizzle-orm'
 import { Hono } from 'hono'
-import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
-import { finishLogin, startLogin, type LoginState } from '../auth/google'
-import { createHttpDb } from '../db/client'
-import { sessions } from '../db/schema'
-import type { AppEnv } from '../env'
+import { HTTPException } from 'hono/http-exception'
 import {
-  SESSION_TTL_DAYS,
-  clearSessionCookie,
-  generateSessionToken,
-  getSessionToken,
-  hashSessionToken,
-  isSecure,
-  setSessionCookie
-} from '../middleware/session'
+  GoogleLoginBodySchema,
+  RefreshTokenBodySchema,
+  type AccessTokenResponse,
+  type LoginResponse
+} from '@pikmin/shared'
+import { exchangeCode } from '../auth/google'
+import {
+  ACCESS_TOKEN_TTL_SECONDS,
+  REFRESH_TOKEN_IDLE_DAYS,
+  generateRefreshToken,
+  hashRefreshToken,
+  signAccessToken
+} from '../auth/tokens'
+import { createHttpDb } from '../db/client'
+import { refreshTokens } from '../db/schema'
+import type { AppEnv } from '../env'
+import { validate } from '../lib/validate'
 
-const LOGIN_COOKIE = 'oauth_google'
-const LOGIN_COOKIE_PATH = '/api/auth/google'
-const LOGIN_TTL_SECONDS = 10 * 60
+const unauthorized = () => new HTTPException(401, { message: 'Unauthorized' })
 
-/** 只接受站內相對路徑，避免 open redirect */
-function safeReturnTo(value: string | undefined): string {
-  return value && value.startsWith('/') && !value.startsWith('//') && !value.startsWith('/\\')
-    ? value
-    : '/'
-}
-
+// TODO: 加速率限制
 export const authRoutes = new Hono<AppEnv>()
-  /** 導向 Google 登入頁。?returnTo=/path 指定登入後回到哪一頁 */
-  .get('/google', async (c) => {
-    const { url, loginState } = await startLogin(c.env, safeReturnTo(c.req.query('returnTo')))
-    setCookie(c, LOGIN_COOKIE, JSON.stringify(loginState), {
-      httpOnly: true,
-      secure: isSecure(c.env),
-      // 必須是 Lax：從 Google 導回來是跨站的頂層 GET 導覽
-      sameSite: 'Lax',
-      path: LOGIN_COOKIE_PATH,
-      maxAge: LOGIN_TTL_SECONDS
-    })
-    return c.redirect(url.href, 302)
-  })
-
-  .get('/google/callback', async (c) => {
-    const fail = (reason: string) =>
-      c.redirect(new URL(`/?login_error=${encodeURIComponent(reason)}`, c.env.WEB_ORIGIN).href, 302)
-
-    const raw = getCookie(c, LOGIN_COOKIE)
-    deleteCookie(c, LOGIN_COOKIE, { path: LOGIN_COOKIE_PATH, secure: isSecure(c.env) })
-
-    // 使用者在 Google 頁面按取消
-    if (c.req.query('error')) return fail(c.req.query('error') ?? 'denied')
-    if (!raw) return fail('expired')
-
-    let loginState: LoginState
-    try {
-      loginState = JSON.parse(raw) as LoginState
-    } catch {
-      return fail('invalid_state')
-    }
-
+  /** 前端以 PKCE 取得授權碼後呼叫：建立或更新使用者、建立 refresh token */
+  .post('/google', validate('json', GoogleLoginBodySchema), async (c) => {
     let identity
     try {
-      identity = await finishLogin(c.env, new URL(c.req.url), loginState)
+      identity = await exchangeCode(c.env, c.req.valid('json'))
     } catch (err) {
+      if (err instanceof HTTPException) throw err
       console.error('Google login failed', err)
-      return fail('verification_failed')
+      throw unauthorized()
     }
 
-    // 建立或更新使用者並建立 session：單一 SQL，一次往返
-    const token = generateSessionToken()
-    const sessionId = await hashSessionToken(token)
-    const expiresAt = new Date(Date.now() + SESSION_TTL_DAYS * 24 * 60 * 60 * 1000)
+    // 建立或更新使用者並建立 refresh token：單一 SQL，一次往返
+    const refreshToken = generateRefreshToken()
+    const tokenId = await hashRefreshToken(refreshToken)
     const db = createHttpDb(c.env.DATABASE_URL)
-    await db.execute(sql`
+    const result = await db.execute<{ user_id: string }>(sql`
       WITH u AS (
         INSERT INTO users (google_sub, email, display_name)
         VALUES (${identity.sub}, ${identity.email}, ${identity.name})
@@ -80,20 +47,46 @@ export const authRoutes = new Hono<AppEnv>()
           SET email = EXCLUDED.email, display_name = EXCLUDED.display_name
         RETURNING id
       )
-      INSERT INTO sessions (id, user_id, expires_at)
-      SELECT ${sessionId}, u.id, ${expiresAt.toISOString()}::timestamptz FROM u
+      INSERT INTO refresh_tokens (id, user_id)
+      SELECT ${tokenId}, u.id FROM u
+      RETURNING user_id
     `)
+    const userId = result.rows[0]!.user_id
 
-    setSessionCookie(c, token, expiresAt)
-    return c.redirect(new URL(loginState.returnTo, c.env.WEB_ORIGIN).href, 302)
+    return c.json({
+      accessToken: await signAccessToken(c.env.JWT_SECRET, userId),
+      expiresIn: ACCESS_TOKEN_TTL_SECONDS,
+      refreshToken
+    } satisfies LoginResponse)
   })
 
-  .post('/logout', async (c) => {
-    const token = getSessionToken(c)
-    if (token) {
-      const db = createHttpDb(c.env.DATABASE_URL)
-      await db.delete(sessions).where(eq(sessions.id, await hashSessionToken(token)))
+  /** 換發 access token；refresh token 不輪替，只更新 last_used_at */
+  .post('/refresh', validate('json', RefreshTokenBodySchema), async (c) => {
+    const tokenId = await hashRefreshToken(c.req.valid('json').refreshToken)
+    const db = createHttpDb(c.env.DATABASE_URL)
+    const [row] = await db
+      .update(refreshTokens)
+      .set({ lastUsedAt: sql`now()` })
+      .where(and(
+        eq(refreshTokens.id, tokenId),
+        gt(refreshTokens.lastUsedAt, sql`now() - make_interval(days => ${REFRESH_TOKEN_IDLE_DAYS})`)
+      ))
+      .returning({ userId: refreshTokens.userId })
+    if (!row) {
+      // 不存在（已撤銷）或閒置過期：過期的順便刪除
+      await db.delete(refreshTokens).where(eq(refreshTokens.id, tokenId))
+      throw unauthorized()
     }
-    clearSessionCookie(c)
+    return c.json({
+      accessToken: await signAccessToken(c.env.JWT_SECRET, row.userId),
+      expiresIn: ACCESS_TOKEN_TTL_SECONDS
+    } satisfies AccessTokenResponse)
+  })
+
+  /** 登出：刪除該 refresh token（不存在也回 204）；已簽出的 access token 到期後失效 */
+  .post('/logout', validate('json', RefreshTokenBodySchema), async (c) => {
+    const tokenId = await hashRefreshToken(c.req.valid('json').refreshToken)
+    const db = createHttpDb(c.env.DATABASE_URL)
+    await db.delete(refreshTokens).where(eq(refreshTokens.id, tokenId))
     return c.body(null, 204)
   })

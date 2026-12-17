@@ -4,11 +4,11 @@ import type { MeResponse } from '@pikmin/shared'
 import { createHttpDb } from '../db/client'
 import { users } from '../db/schema'
 import type { AppEnv } from '../env'
-import { requireSession } from '../middleware/session'
+import { requireAuth } from '../middleware/auth'
 
 /** 只代表帳號本身；使用者的資料放在各自的資源路徑（/api/pikmins 等） */
 export const meRoutes = new Hono<AppEnv>()
-  .use(requireSession)
+  .use(requireAuth)
 
   // 目前登入的使用者
   .get('/', async (c) => {

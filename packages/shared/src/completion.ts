@@ -25,7 +25,7 @@ export interface StatusCounts {
 const isLive = (p: PikminLike) => !p.deletedAt
 
 /** 已取得的 variant：至少一隻未刪除、status = decor 的 pikmin（野放不影響） */
-export function acquiredVariantIds(pikmins: Iterable<PikminLike>): Set<string> {
+export const acquiredVariantIds = (pikmins: Iterable<PikminLike>): Set<string> => {
   const ids = new Set<string>()
   for (const p of pikmins) {
     if (isLive(p) && p.status === 'decor' && p.variantId) ids.add(p.variantId)
@@ -37,7 +37,7 @@ export const normalVariants = <V extends VariantLike>(cat: { variants: V[] }) =>
 export const rareVariants = <V extends VariantLike>(cat: { variants: V[] }) => cat.variants.filter(v => v.rare)
 
 /** category 完成 = 所有非 rare variant 都已取得 */
-export function isCategoryComplete(cat: CategoryLike, acquired: ReadonlySet<string>): boolean {
+export const isCategoryComplete = (cat: CategoryLike, acquired: ReadonlySet<string>): boolean => {
   return normalVariants(cat).every(v => acquired.has(v.id))
 }
 
@@ -45,16 +45,16 @@ export function isCategoryComplete(cat: CategoryLike, acquired: ReadonlySet<stri
  * 寫入前後比較：某個非 rare variant 由已取得變成未取得 → 該 category 應鎖回。
  * 野放、遊戲更新新增 variant 都不會造成這種變化。
  */
-export function causesLockBack(
+export const causesLockBack = (
   cat: CategoryLike,
   acquiredBefore: ReadonlySet<string>,
   acquiredAfter: ReadonlySet<string>
-): boolean {
+): boolean => {
   return normalVariants(cat).some(v => acquiredBefore.has(v.id) && !acquiredAfter.has(v.id))
 }
 
 /** 各 variant 的盆、苗、裝飾數量（未刪除的 pikmin；未指定 variant 的不計） */
-export function countsByVariant(pikmins: Iterable<PikminLike>): Map<string, StatusCounts> {
+export const countsByVariant = (pikmins: Iterable<PikminLike>): Map<string, StatusCounts> => {
   const map = new Map<string, StatusCounts>()
   for (const p of pikmins) {
     if (!isLive(p) || !p.variantId) continue

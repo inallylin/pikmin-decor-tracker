@@ -8,7 +8,7 @@ export default defineConfig({
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) }
   },
   server: {
-    // 開發時把 /api 轉給 wrangler dev，前後端同源，cookie 不需跨站
+    // 開發時把 /api 轉給 wrangler dev（前後端同源，不需 CORS）
     proxy: { '/api': 'http://localhost:8787' }
   }
 })

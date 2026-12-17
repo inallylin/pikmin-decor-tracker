@@ -6,12 +6,14 @@ export interface Bindings {
   DATABASE_URL: string
   GOOGLE_CLIENT_ID: string
   GOOGLE_CLIENT_SECRET: string
-  /** 前端網址，用於 CORS 與登入後導回 */
+  /** access token（HS256）的簽章金鑰 */
+  JWT_SECRET: string
+  /** 前端網址，用於 CORS 與 Google 的 redirect_uri（`${WEB_ORIGIN}/auth/callback/google`） */
   WEB_ORIGIN: string
 }
 
 export interface Variables {
-  /** 由 requireSession 從 session 取得；絕不從請求內容讀取 user_id */
+  /** 由 requireAuth 從 access token 取得；絕不從請求內容讀取 user_id */
   userId: string
 }
 
