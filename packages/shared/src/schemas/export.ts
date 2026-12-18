@@ -8,12 +8,13 @@ import { PIKMIN_LOCATION_MAX, PIKMIN_NAME_MAX, PIKMIN_REMARK_MAX } from './pikmi
  */
 export const ExportFileSchema = z.object({
   format: z.literal('pikmin-decor-tracker'),
-  version: z.literal(3),
+  version: z.literal(4),
   exportedAt: DateTimeSchema,
   pikmins: z.array(
     z.object({
       id: z.uuid(),
       category: CatalogIdSchema,
+      type: CatalogIdSchema.nullable(),
       variant: CatalogIdSchema.nullable(),
       color: ColorCodeSchema.nullable(),
       status: PikminStatusSchema,

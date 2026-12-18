@@ -11,6 +11,7 @@ import { transferRoutes } from './routes/transfer'
 import {
   CategoryLockedError,
   IdConflictError,
+  InvalidRequestError,
   NotFoundError,
   RarePikminsExistError,
   UnprocessableError
@@ -39,6 +40,7 @@ export const createApp = () => {
       if (err.status === 401) return c.json({ error: 'unauthorized' }, 401)
       return c.json({ error: 'http_error', message: err.message }, err.status)
     }
+    if (err instanceof InvalidRequestError) return c.json({ error: 'invalid_request', message: err.message }, 400)
     if (err instanceof NotFoundError) return c.json({ error: 'not_found', message: err.message }, 404)
     if (err instanceof UnprocessableError) return c.json({ error: 'unprocessable', message: err.message }, 422)
     if (err instanceof IdConflictError) return c.json(conflict({ error: 'id_conflict', message: err.message }), 409)

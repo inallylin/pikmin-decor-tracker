@@ -49,6 +49,7 @@ export const getCategories = async (
     return cats.map(cat => ({
       id: cat.id,
       imageUrl: cat.imageUrl,
+      potShowsType: cat.potShowsType,
       locked: !unlocked.has(cat.id),
       variants: byCategory.get(cat.id) ?? []
     }))

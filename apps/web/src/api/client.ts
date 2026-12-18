@@ -1,11 +1,18 @@
 import {
   AccessTokenResponseSchema,
+  BatchCreateResponseSchema,
+  CategoriesResponseSchema,
   LoginResponseSchema,
   MeResponseSchema,
+  PikminsResponseSchema,
   type AccessTokenResponse,
+  type BatchCreateBody,
+  type BatchCreateResponse,
+  type CategoriesResponse,
   type GoogleLoginBody,
   type LoginResponse,
-  type MeResponse
+  type MeResponse,
+  type PikminsResponse
 } from '@pikmin/shared'
 
 const BASE = import.meta.env.VITE_API_BASE ?? ''
@@ -90,4 +97,28 @@ export const postLogout = async (refreshToken: string): Promise<void> => {
 export const fetchMe = async (): Promise<MeResponse> => {
   const res = await request('/api/me')
   return MeResponseSchema.parse(await res.json())
+}
+
+// ---------- 主資料與 pikmin ----------
+
+/**
+ * 主資料與解鎖狀態（未登入也可呼叫，此時全部 locked）。
+ * 伺服器回 `Cache-Control: private, no-cache` 與 ETag，瀏覽器會自動帶 If-None-Match 重新驗證，
+ * 304 時由 HTTP 快取轉成 200 交給 fetch，這裡不必自行處理。
+ */
+export const fetchCategories = async (): Promise<CategoriesResponse> => {
+  const res = await request('/api/categories')
+  return CategoriesResponseSchema.parse(await res.json())
+}
+
+/** 全部未刪除的 pikmin */
+export const fetchPikmins = async (): Promise<PikminsResponse> => {
+  const res = await request('/api/pikmins')
+  return PikminsResponseSchema.parse(await res.json())
+}
+
+/** 以目標數量批次新增（重送相同 body 不會重複建立） */
+export const postPikminsBatch = async (body: BatchCreateBody): Promise<BatchCreateResponse> => {
+  const res = await request('/api/pikmins/batch', json(body))
+  return BatchCreateResponseSchema.parse(await res.json())
 }

@@ -1,5 +1,8 @@
 /** 服務層錯誤，由 app.onError 統一轉成 HTTP 回應，服務層本身不依賴 HTTP 框架 */
 
+/** 400：Zod 無法檢查的輸入錯誤（例如 batch 的 key 以回寫後的值比較重複） */
+export class InvalidRequestError extends Error {}
+
 /** 404：pikmin 不存在、已刪除或屬於其他使用者 */
 export class NotFoundError extends Error {}
 

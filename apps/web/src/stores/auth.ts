@@ -11,6 +11,7 @@ import {
   postLogout,
   postRefresh
 } from '@/api/client'
+import { describeError } from '@/lib/describeError'
 import { codeChallenge, googleAuthUrl, randomToken } from '@/lib/pkce'
 import { safeReturnTo } from '@/lib/returnTo'
 
@@ -34,12 +35,6 @@ export class LoginError extends Error {
   constructor(readonly code: LoginErrorCode) {
     super(code)
   }
-}
-
-const describeError = (e: unknown): string => {
-  if (e instanceof NetworkError) return '無法連線到伺服器'
-  if (e instanceof ApiError) return `伺服器錯誤（${e.status}）`
-  return String(e)
 }
 
 export const useAuthStore = defineStore('auth', () => {

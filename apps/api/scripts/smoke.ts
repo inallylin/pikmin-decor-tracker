@@ -6,7 +6,7 @@ import { databaseUrl, jwtSecret } from './env'
 /*
  * API smoke test：對執行中的 API（預設 wrangler dev，:8787）逐一呼叫並檢查回應。
  * - 直接在資料庫建立兩個暫時使用者與 refresh token、以 JWT_SECRET 簽發 access token，結束時刪除（不會動到真實帳號）。
- * - 依賴 seed/catalog.yaml 的範例主資料（forest、bakery、sushi、academy、weather-rainy）。
+ * - 依賴 seed/catalog.yaml 的範例主資料（forest、bakery、sushi、academy、weather-rainy、electronics、park）。
  * 用法：先 `pnpm dev:api`，再 `pnpm smoke`（可用 SMOKE_API 指定其他位址）。
  */
 
@@ -122,6 +122,8 @@ try {
   check('未登入 categories：全部 locked、包含 rare variant', r.status === 200 && r.body.every((c: any) => c.locked) && forest.variants.some((v: any) => v.rare), r.body?.length)
   check('variant 有自動組成的 id 與 type / rare / color，沒有 name', forest.variants[0].id === 'forest-acorn-red' && forest.variants[0].type === 'acorn' && forest.variants[0].rare === false && forest.variants[0].color === 'red' && !('name' in forest.variants[0]) && !('name' in forest), forest.variants[0])
   check('顏色 rock', forest.variants.some((v: any) => v.color === 'rock' && v.id === 'forest-acorn-rock'))
+  const park = r.body.find((c: any) => c.id === 'park')
+  check('potShowsType：森林 true、公園 false', forest.potShowsType === true && park?.potShowsType === false, { forest: forest.potShowsType, park: park?.potShowsType })
   const rainy = r.body.find((c: any) => c.id === 'weather-rainy')
   check('不細分的 category：type 為 default、同色加序號', rainy.variants.map((v: any) => v.id).join() === 'weather-rainy-default-blue,weather-rainy-default-blue-2,weather-rainy-default-blue-3' && rainy.variants.every((v: any) => v.type === 'default'), rainy.variants)
   r = await call(A, 'GET', '/api/categories')
@@ -229,6 +231,67 @@ try {
   check('刪除 rare pikmin：不影響解鎖', r.status === 200 && r.body.category.locked === false, r.body)
   r = await call(A, 'PUT', `/api/pikmins/${pastryRed.id}`, { variantId: 'bakery-pastry-yellow', status: 'decor', foundAt: now })
   check('沒有 rare 後，紅改成黃：鎖回', r.status === 200 && r.body.category.locked === true, r.body)
+
+  // ---------- type ----------
+  r = await call(A, 'POST', '/api/pikmins', newPikmin({ categoryId: 'forest', variantId: 'forest-beetle-red', status: 'pot' }))
+  check('帶 variant：type 以 variant 回寫', r.status === 201 && r.body.pikmin.type === 'beetle' && r.body.pikmin.color === 'red', r.body)
+  r = await call(A, 'POST', '/api/pikmins', newPikmin({ categoryId: 'forest', type: 'acorn', variantId: 'forest-beetle-red', status: 'pot' }))
+  check('type 與 variant 不一致：422', r.status === 422, r.body)
+  r = await call(A, 'POST', '/api/pikmins', newPikmin({ categoryId: 'forest', type: 'rare-acorn', color: 'red', status: 'pot' }))
+  check('沒有 variant 時 type 為 rare：422', r.status === 422, r.body)
+  r = await call(A, 'POST', '/api/pikmins', newPikmin({ categoryId: 'forest', type: 'nope', status: 'pot' }))
+  check('不存在的 type：422', r.status === 422, r.body)
+  r = await call(A, 'POST', '/api/pikmins', newPikmin({ categoryId: 'park', type: 'clover', color: 'purple', status: 'pot' }))
+  check('該 type 沒有這個顏色：422', r.status === 422, r.body)
+  const battery = newPikmin({ categoryId: 'electronics', type: 'battery', color: 'yellow', status: 'sprout' })
+  r = await call(A, 'POST', '/api/pikmins', battery)
+  check('已知 type、variant 未知（電器行 battery）：201', r.status === 201 && r.body.pikmin.type === 'battery' && r.body.pikmin.variantId === null, r.body)
+  r = await call(A, 'PUT', `/api/pikmins/${battery.id}`, { type: 'battery', variantId: null, color: 'yellow', status: 'pot', foundAt: now })
+  check('PUT 保留 type', r.status === 200 && r.body.pikmin.type === 'battery', r.body)
+
+  // ---------- batch 新增 ----------
+  const counts = async (u: User) => (await call(u, 'GET', '/api/pikmins')).body.pikmins as any[]
+  const ofKey = (list: any[], k: { categoryId: string, type: string | null, color: string | null, variantId: string | null }) =>
+    list.filter(p => p.categoryId === k.categoryId && p.type === k.type && p.color === k.color && p.variantId === k.variantId && !p.releasedAt)
+  const blue = { categoryId: 'forest', type: null, color: null, variantId: 'forest-acorn-blue' }
+  const walkKey = { categoryId: 'forest', type: null, color: null, variantId: null }
+  r = await call(B, 'POST', '/api/pikmins/batch', { items: [{ ...blue, pot: 1, sprout: 3, decor: 2 }, { ...walkKey, pot: 2, sprout: 0, decor: 0 }] })
+  check('batch：201，建立 1+3+2+2 隻，type / color 以 variant 回寫', r.status === 201 && r.body.pikmins.length === 8 && r.body.pikmins.filter((p: any) => p.variantId === 'forest-acorn-blue').every((p: any) => p.type === 'acorn' && p.color === 'blue') && r.body.categories.length === 1 && r.body.categories[0].id === 'forest' && r.body.categories[0].locked === true, r.body)
+  r = await call(B, 'POST', '/api/pikmins/batch', { items: [{ ...blue, pot: 1, sprout: 3, decor: 2 }, { ...walkKey, pot: 2, sprout: 0, decor: 0 }] })
+  check('batch 重送相同目標：201、不重複建立', r.status === 201 && r.body.pikmins.length === 0 && (await counts(B)).length === 8, r.body)
+  r = await call(B, 'POST', '/api/pikmins/batch', { items: [{ ...blue, pot: 0, sprout: 5, decor: 0 }] })
+  check('batch 目標低於目前：不刪除，只建立差額', r.status === 201 && r.body.pikmins.length === 2 && r.body.pikmins.every((p: any) => p.status === 'sprout') && (await counts(B)).length === 10, r.body)
+  const blueDecor = (await counts(B)).find(p => p.variantId === 'forest-acorn-blue' && p.status === 'decor')
+  await call(B, 'PUT', `/api/pikmins/${blueDecor.id}`, { variantId: 'forest-acorn-blue', status: 'decor', foundAt: now, releasedAt: now })
+  r = await call(B, 'POST', '/api/pikmins/batch', { items: [{ ...blue, pot: 0, sprout: 0, decor: 2 }] })
+  check('batch：已野放的不算庫存，補建 1 隻', r.status === 201 && r.body.pikmins.length === 1 && ofKey(await counts(B), { ...blue, type: 'acorn', color: 'blue' }).filter(p => p.status === 'decor').length === 2, r.body)
+  r = await call(B, 'POST', '/api/pikmins/batch', { items: [{ categoryId: 'forest', type: null, color: null, variantId: 'forest-acorn-red', pot: 1, sprout: 0, decor: 0 }, { categoryId: 'forest', type: 'acorn', color: 'red', variantId: 'forest-acorn-red', pot: 2, sprout: 0, decor: 0 }] })
+  check('batch：回寫後 key 重複 → 400', r.status === 400 && r.body.error === 'invalid_request', r.body)
+  r = await call(B, 'POST', '/api/pikmins/batch', { items: [{ ...walkKey, pot: 0, sprout: 0, decor: 1 }] })
+  check('batch：沒有 variant 卻有 decor → 400', r.status === 400, r.body)
+  r = await call(B, 'POST', '/api/pikmins/batch', { items: Array.from({ length: 6 }, (_, i) => ({ categoryId: 'forest', type: null, color: null, variantId: `forest-acorn-${['red', 'yellow', 'purple', 'white', 'pink', 'rock'][i]}`, pot: 99, sprout: 0, decor: 0 })) })
+  check('batch：合計超過 500 → 400', r.status === 400, r.body)
+  r = await call(B, 'POST', '/api/pikmins/batch', { items: [] })
+  check('batch：items 為空 → 400', r.status === 400, r.body)
+  const beforeLocked = (await counts(B)).length
+  r = await call(B, 'POST', '/api/pikmins/batch', { items: [{ ...walkKey, pot: 5, sprout: 0, decor: 0 }, { categoryId: 'forest', type: null, color: null, variantId: 'forest-rare-acorn-red', pot: 0, sprout: 0, decor: 1 }] })
+  check('batch：未解鎖時建立 rare → 409 category_locked，整批回滾', r.status === 409 && r.body.error === 'category_locked' && (await counts(B)).length === beforeLocked, r.body)
+  r = await call(B, 'POST', '/api/pikmins/batch', { items: [{ categoryId: 'forest', type: null, color: null, variantId: 'forest-rare-acorn-red', pot: 0, sprout: 0, decor: 0 }] })
+  check('batch：rare 目標為 0（不建立）不受解鎖限制', r.status === 201 && r.body.pikmins.length === 0, r.body)
+  r = await call(B, 'POST', '/api/pikmins/batch', { items: [{ categoryId: 'park', type: 'nope', color: null, variantId: null, pot: 1, sprout: 0, decor: 0 }] })
+  check('batch：不存在的 type → 422', r.status === 422, r.body)
+  const elec = (await call(null, 'GET', '/api/categories')).body.find((c: any) => c.id === 'electronics')
+  r = await call(B, 'POST', '/api/pikmins/batch', {
+    items: [
+      ...elec.variants.map((v: any) => ({ categoryId: 'electronics', type: null, color: null, variantId: v.id, pot: 0, sprout: 0, decor: 1 })),
+      { categoryId: 'electronics', type: 'battery', color: 'yellow', variantId: null, pot: 1, sprout: 2, decor: 0 },
+      { categoryId: 'park', type: null, color: 'red', variantId: null, pot: 1, sprout: 1, decor: 0 }
+    ]
+  })
+  const cat = (id: string) => r.body.categories?.find((c: any) => c.id === id)
+  check('batch：跨 category、電器行補齊 → 解鎖；公園照常', r.status === 201 && r.body.pikmins.length === elec.variants.length + 5 && cat('electronics')?.locked === false && cat('park')?.locked === true, r.body)
+  r = await call(null, 'POST', '/api/pikmins/batch', { items: [{ ...walkKey, pot: 1, sprout: 0, decor: 0 }] })
+  check('batch：未登入 401', r.status === 401, r.status)
 
   // ---------- 列表 ----------
   const list = (await call(A, 'GET', '/api/pikmins')).body

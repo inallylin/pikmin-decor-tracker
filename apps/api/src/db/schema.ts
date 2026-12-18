@@ -26,6 +26,8 @@ export const pikminColors = pgTable('pikmin_colors', {
 export const categories = pgTable('categories', {
   id: text('id').primaryKey(),
   imageUrl: text('image_url'),
+  /** 一般盆上能否看出 type（公園為 false）；決定 batch 新增可輸入的列 */
+  potShowsType: boolean('pot_shows_type').notNull().default(true),
   sortOrder: integer('sort_order').notNull()
 })
 
@@ -100,6 +102,8 @@ export const pikmins = pgTable(
     categoryId: text('category_id')
       .notNull()
       .references(() => categories.id),
+    /** 非 rare type；variant_id 有值時與 variant 一致（由服務層回寫）。type 沒有獨立的表，不設外鍵 */
+    type: text('type'),
     /** variant_id 有值時與 variant 的顏色一致（由服務層回寫） */
     colorId: smallint('color_id').references(() => pikminColors.id),
     variantId: text('variant_id').references(() => variants.id),
@@ -118,7 +122,7 @@ export const pikmins = pgTable(
   },
   t => [
     index('pikmins_user_category_idx').on(t.userId, t.categoryId),
-    check('pikmins_variant_has_color', sql`variant_id IS NULL OR color_id IS NOT NULL`),
+    check('pikmins_variant_has_type_color', sql`variant_id IS NULL OR (color_id IS NOT NULL AND type IS NOT NULL)`),
     check('pikmins_decor_has_variant', sql`status <> 'decor' OR variant_id IS NOT NULL`)
   ]
 )

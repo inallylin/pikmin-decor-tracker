@@ -60,4 +60,12 @@ describe('countsByVariant', () => {
     ])
     expect(Object.fromEntries(counts)).toEqual({ 'acorn-red': { pot: 2, sprout: 0, decor: 1 } })
   })
+
+  it('已野放的不算庫存', () => {
+    const counts = countsByVariant([
+      p('acorn-red', 'decor'),
+      { ...p('acorn-red', 'decor'), releasedAt: '2026-01-01T00:00:00Z' }
+    ])
+    expect(counts.get('acorn-red')).toEqual({ pot: 0, sprout: 0, decor: 1 })
+  })
 })

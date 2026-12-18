@@ -30,6 +30,8 @@ const TypeYaml = z.strictObject({
 const CategoryYaml = z.strictObject({
   id: CatalogIdSchema,
   image_url: ImageUrlSchema.optional(),
+  /** 一般盆上能否看出 type；省略為 true */
+  pot_shows_type: z.boolean().optional(),
   types: z.array(TypeYaml).min(1, '每個 category 至少要有一個 type')
 })
 
@@ -51,6 +53,7 @@ export interface SeedVariant {
 export interface SeedCategory {
   id: string
   imageUrl: string | null
+  potShowsType: boolean
   sortOrder: number
   variants: SeedVariant[]
 }
@@ -129,7 +132,13 @@ export const parseCatalog = (sources: { name: string, content: string }[]): Seed
       })
     }
     if (!variants.some(v => !v.rare)) errors.push(`category ${cat.id}: 至少需要一個非 rare 的 type`)
-    return { id: cat.id, imageUrl: cat.image_url ?? null, sortOrder: ci + 1, variants }
+    return {
+      id: cat.id,
+      imageUrl: cat.image_url ?? null,
+      potShowsType: cat.pot_shows_type ?? true,
+      sortOrder: ci + 1,
+      variants
+    }
   })
 
   if (errors.length) throw new CatalogError(errors)

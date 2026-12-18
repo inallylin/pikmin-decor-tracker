@@ -14,6 +14,8 @@ export type CategoryVariant = z.infer<typeof CategoryVariantSchema>
 export const CategorySchema = z.object({
   id: CatalogIdSchema,
   imageUrl: z.string().nullable(),
+  /** 一般盆上能否看出 type（公園為 false）；決定 batch 新增可輸入的列 */
+  potShowsType: z.boolean(),
   /** 使用者是否尚未解鎖（未登入時一律 true） */
   locked: z.boolean(),
   /** 依顯示順序；一律包含 rare variant，是否顯示由前端依 locked 決定 */

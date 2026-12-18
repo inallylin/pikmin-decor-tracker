@@ -7,11 +7,11 @@ import {
   NLayoutContent,
   NLayoutHeader,
   NSpace,
-  NSpin,
-  NText
+  NSpin
 } from 'naive-ui'
 import AuthBar from '@/components/AuthBar.vue'
 import { useAuthStore } from '@/stores/auth'
+import CollectionList from '@/components/CollectionList.vue'
 
 const auth = useAuthStore()
 
@@ -37,10 +37,8 @@ onMounted(() => {
       </NAlert>
       <NAlert v-else-if="!auth.me" type="info">
         請登入
-        <!-- 登入後即可記錄每一隻皮克敏，並在多個裝置間同步。 -->
       </NAlert>
-      <!-- TODO: 收藏介面待重新討論 -->
-      <NText v-else depth="3">收藏介面重新設計中。</NText>
+      <CollectionList v-else></CollectionList>
     </NLayoutContent>
   </NLayout>
 </template>

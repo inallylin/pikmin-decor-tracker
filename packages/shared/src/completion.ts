@@ -4,6 +4,7 @@ import type { PikminStatus } from './status'
 export interface PikminLike {
   variantId: string | null
   status: PikminStatus
+  releasedAt?: string | null
   deletedAt?: string | null
 }
 
@@ -53,11 +54,14 @@ export const causesLockBack = (
   return normalVariants(cat).some(v => acquiredBefore.has(v.id) && !acquiredAfter.has(v.id))
 }
 
-/** 各 variant 的盆、苗、裝飾數量（未刪除的 pikmin；未指定 variant 的不計） */
+/** 庫存：未刪除、未野放（遊戲中野放後就不在庫存） */
+export const isInInventory = (p: PikminLike): boolean => isLive(p) && !p.releasedAt
+
+/** 各 variant 的盆、苗、裝飾數量（庫存；未指定 variant 的不計） */
 export const countsByVariant = (pikmins: Iterable<PikminLike>): Map<string, StatusCounts> => {
   const map = new Map<string, StatusCounts>()
   for (const p of pikmins) {
-    if (!isLive(p) || !p.variantId) continue
+    if (!isInInventory(p) || !p.variantId) continue
     const c = map.get(p.variantId) ?? { pot: 0, sprout: 0, decor: 0 }
     c[p.status]++
     map.set(p.variantId, c)

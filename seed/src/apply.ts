@@ -61,14 +61,14 @@ export const applyCatalog = async (db: PoolClient, catalog: SeedCategory[]): Pro
     log.push(`${r.inserted ? '+' : '~'} ${kind} ${r.id}`)
 
   const cats = await db.query<{ id: string, inserted: boolean }>(
-    `INSERT INTO categories (id, image_url, sort_order)
-     SELECT * FROM unnest($1::text[], $2::text[], $3::int[])
+    `INSERT INTO categories (id, image_url, pot_shows_type, sort_order)
+     SELECT * FROM unnest($1::text[], $2::text[], $3::boolean[], $4::int[])
      ON CONFLICT (id) DO UPDATE
-       SET image_url = EXCLUDED.image_url, sort_order = EXCLUDED.sort_order
-       WHERE (categories.image_url, categories.sort_order)
-             IS DISTINCT FROM (EXCLUDED.image_url, EXCLUDED.sort_order)
+       SET image_url = EXCLUDED.image_url, pot_shows_type = EXCLUDED.pot_shows_type, sort_order = EXCLUDED.sort_order
+       WHERE (categories.image_url, categories.pot_shows_type, categories.sort_order)
+             IS DISTINCT FROM (EXCLUDED.image_url, EXCLUDED.pot_shows_type, EXCLUDED.sort_order)
      RETURNING id, (xmax = 0) AS inserted`,
-    [catalog.map(c => c.id), catalog.map(c => c.imageUrl), catalog.map(c => c.sortOrder)]
+    [catalog.map(c => c.id), catalog.map(c => c.imageUrl), catalog.map(c => c.potShowsType), catalog.map(c => c.sortOrder)]
   )
   cats.rows.forEach(record('category'))
 
@@ -94,11 +94,11 @@ export const applyCatalog = async (db: PoolClient, catalog: SeedCategory[]): Pro
   )
   vars.rows.forEach(record('variant'))
 
-  // variant 改顏色時，已指定該 variant 的 pikmin 一併更新（保持「color 以 variant 為準」）
+  // variant 改顏色時，已指定該 variant 的 pikmin 一併更新（保持「type、color 以 variant 為準」；type 不可改，僅保險）
   const recolored = await db.query<{ id: string }>(
-    `UPDATE pikmins p SET color_id = v.color_id
+    `UPDATE pikmins p SET color_id = v.color_id, type = v.type
      FROM variants v
-     WHERE p.variant_id = v.id AND p.color_id IS DISTINCT FROM v.color_id
+     WHERE p.variant_id = v.id AND (p.color_id, p.type) IS DISTINCT FROM (v.color_id, v.type)
      RETURNING p.id`
   )
   if (recolored.rowCount) log.push(`~ ${recolored.rowCount} 隻 pikmin 的顏色依 variant 更新`)

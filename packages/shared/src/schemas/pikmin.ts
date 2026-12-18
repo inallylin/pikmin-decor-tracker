@@ -7,9 +7,11 @@ export const PIKMIN_REMARK_MAX = 1000
 
 /**
  * 可由使用者編輯的欄位。PUT 為整筆取代：省略的欄位回到預設值。
- * variantId 有值時，後端以 variant 回寫 color（帶了不一致的 color 回 422）。
+ * variantId 有值時，後端以 variant 回寫 type、color（帶了不一致的值回 422）。
+ * variantId 為空時，type 只能是該 category 的非 rare type（遊戲中沒有稀有盆）。
  */
 export const PikminFieldsSchema = z.object({
+  type: CatalogIdSchema.nullable().default(null),
   color: ColorCodeSchema.nullable().default(null),
   variantId: CatalogIdSchema.nullable().default(null),
   status: PikminStatusSchema,
@@ -39,6 +41,7 @@ export const PikminIdParamsSchema = z.object({ id: z.uuid() })
 export const PikminSchema = z.object({
   id: z.uuid(),
   categoryId: CatalogIdSchema,
+  type: CatalogIdSchema.nullable(),
   color: ColorCodeSchema.nullable(),
   variantId: CatalogIdSchema.nullable(),
   status: PikminStatusSchema,
@@ -70,3 +73,52 @@ export const PikminWriteResponseSchema = z.object({
   })
 })
 export type PikminWriteResponse = z.infer<typeof PikminWriteResponseSchema>
+
+// ---------- batch 新增 ----------
+
+export const BATCH_COUNT_MAX = 99
+export const BATCH_ITEMS_MAX = 100
+export const BATCH_TOTAL_MAX = 500
+
+const BatchCountSchema = z.number().int().min(0).max(BATCH_COUNT_MAX)
+
+/**
+ * 一個 key `(categoryId, type, color, variantId)` 的目標數量（「我現在有幾隻」，不是差值）。
+ * 伺服器以未刪除、未野放的 pikmin 計算目前數量，建立 `目標 − 目前` 隻（為負時當成 0）。
+ */
+export const BatchCreateItemSchema = z
+  .object({
+    categoryId: CatalogIdSchema,
+    type: CatalogIdSchema.nullable(),
+    color: ColorCodeSchema.nullable(),
+    variantId: CatalogIdSchema.nullable(),
+    pot: BatchCountSchema,
+    sprout: BatchCountSchema,
+    decor: BatchCountSchema
+  })
+  .refine(i => i.variantId !== null || i.decor === 0, {
+    message: 'decor requires variantId',
+    path: ['decor']
+  })
+export type BatchCreateItem = z.infer<typeof BatchCreateItemSchema>
+
+/** POST /api/pikmins/batch */
+export const BatchCreateBodySchema = z
+  .object({
+    items: z.array(BatchCreateItemSchema).min(1).max(BATCH_ITEMS_MAX)
+  })
+  .refine(b => b.items.reduce((sum, i) => sum + i.pot + i.sprout + i.decor, 0) <= BATCH_TOTAL_MAX, {
+    message: `total count must not exceed ${BATCH_TOTAL_MAX}`,
+    path: ['items']
+  })
+export type BatchCreateBody = z.infer<typeof BatchCreateBodySchema>
+
+/** POST /api/pikmins/batch 的回應：pikmins 只含這次新建的；categories 含 items 涉及的每個 category */
+export const BatchCreateResponseSchema = z.object({
+  pikmins: z.array(PikminSchema),
+  categories: z.array(z.object({
+    id: CatalogIdSchema,
+    locked: z.boolean()
+  }))
+})
+export type BatchCreateResponse = z.infer<typeof BatchCreateResponseSchema>

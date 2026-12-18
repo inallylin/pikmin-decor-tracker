@@ -1,10 +1,11 @@
 # 主資料（範例內容，完整資料待補）。規則見 CLAUDE.md「主資料」。
-# - 結構：category（image_url）→ types（type、rare 必填）→ variants（color 必填、image_url）；image_url 沒有圖片時寫 ~
+# - 結構：category（image_url、pot_shows_type）→ types（type、rare 必填）→ variants（color 必填、image_url）；image_url 沒有圖片時寫 ~
 # - variant id 自動組成 {categoryId}-{type}-{color}；同一個 type 內同色多款時，第二款起加 -2、-3
 #   （同色款只能加在最後，不可調整彼此的順序）
 # - type 不細分時寫 default；type 是 id 的一部分，一經使用不可改名
 # - 顯示文字不寫在這裡，由前端翻譯（category.<id>、type.<categoryId>.<type>、color.<code>）
 # - category id、type 只能用小寫英數字與連字號；id 全域唯一，不可移除、不可搬移（variant 換 category）
+# - pot_shows_type：一般盆上能否看出 type，省略為 true（公園看不出三葉草或四葉草，設 false）
 # - 本目錄下所有 *.yaml 依檔名排序合併
 
 colors: [red, yellow, blue, purple, white, pink, rock, ice]
@@ -227,4 +228,28 @@ categories:
           - color: yellow         # electronics-fairy-lights-yellow
             image_url: ~
           - color: yellow         # electronics-fairy-lights-yellow-2
+            image_url: ~
+
+  # 盆上看不出是三葉草還是四葉草，要到裝飾才知道。
+  - id: park
+    image_url: ~
+    pot_shows_type: false
+    types:
+      - type: clover
+        rare: false
+        variants:
+          - color: red            # park-clover-red
+            image_url: ~
+          - color: yellow
+            image_url: ~
+          - color: blue
+            image_url: ~
+      - type: four-leaf-clover
+        rare: false
+        variants:
+          - color: red            # park-four-leaf-clover-red
+            image_url: ~
+          - color: yellow
+            image_url: ~
+          - color: blue
             image_url: ~

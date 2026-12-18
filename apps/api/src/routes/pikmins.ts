@@ -1,5 +1,6 @@
 import { Hono } from 'hono'
 import {
+  BatchCreateBodySchema,
   CreatePikminBodySchema,
   PikminIdParamsSchema,
   UpdatePikminBodySchema
@@ -8,7 +9,7 @@ import { createHttpDb, withPoolDb } from '../db/client'
 import type { AppEnv } from '../env'
 import { validate } from '../lib/validate'
 import { requireAuth } from '../middleware/auth'
-import { createPikmin, deletePikmin, listPikmins, updatePikmin } from '../services/pikmins'
+import { createPikmin, createPikminsBatch, deletePikmin, listPikmins, updatePikmin } from '../services/pikmins'
 
 // TODO: 寫入類 API 加速率限制
 export const pikminsRoutes = new Hono<AppEnv>()
@@ -22,6 +23,14 @@ export const pikminsRoutes = new Hono<AppEnv>()
     const body = c.req.valid('json')
     const response = await withPoolDb(c.env.DATABASE_URL, db =>
       db.transaction(tx => createPikmin(tx, c.get('userId'), body)))
+    return c.json(response, 201)
+  })
+
+  // batch 新增：送目標數量，伺服器建立差額（重送安全）；201
+  .post('/batch', validate('json', BatchCreateBodySchema), async (c) => {
+    const body = c.req.valid('json')
+    const response = await withPoolDb(c.env.DATABASE_URL, db =>
+      db.transaction(tx => createPikminsBatch(tx, c.get('userId'), body)))
     return c.json(response, 201)
   })
 

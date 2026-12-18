@@ -44,6 +44,7 @@ describe('parseCatalog', () => {
     expect(forest).toEqual({
       id: 'forest',
       imageUrl: null,
+      potShowsType: true,
       sortOrder: 1,
       variants: [
         { id: 'forest-acorn-red', type: 'acorn', rare: false, color: 'red', imageUrl: null, sortOrder: 1 },
@@ -139,5 +140,15 @@ categories: []`)).toMatch(/colors 必須是/)
       { name: 'b.yaml', content: cat('b') }
     ])
     expect(cats.map(c => [c.id, c.sortOrder, c.variants[0]!.id])).toEqual([['a', 1, 'a-default-red'], ['b', 2, 'b-default-red']])
+  })
+
+  it('pot_shows_type 省略為 true，可設為 false', () => {
+    const cats = parse(`categories:
+  - id: a
+    types: [{ type: t, rare: false, variants: [{ color: red }] }]
+  - id: park
+    pot_shows_type: false
+    types: [{ type: t, rare: false, variants: [{ color: red }] }]`)
+    expect(cats.map(c => c.potShowsType)).toEqual([true, false])
   })
 })

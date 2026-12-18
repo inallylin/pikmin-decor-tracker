@@ -1,9 +1,13 @@
-import { and, asc, eq, isNotNull, isNull, sql } from 'drizzle-orm'
+import { and, asc, count, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm'
 import {
   causesLockBack,
   colorCodeOf,
   colorIdOf,
   isCategoryComplete,
+  PIKMIN_STATUSES,
+  type BatchCreateBody,
+  type BatchCreateResponse,
+  type ColorCode,
   type CreatePikminBody,
   type Pikmin,
   type PikminFields,
@@ -16,6 +20,7 @@ import { pikmins, userUnlocks, users, variants } from '../db/schema'
 import {
   CategoryLockedError,
   IdConflictError,
+  InvalidRequestError,
   NotFoundError,
   RarePikminsExistError,
   UnprocessableError
@@ -30,6 +35,7 @@ export const toPikmin = (r: PikminRow): Pikmin => {
   return {
     id: r.id,
     categoryId: r.categoryId,
+    type: r.type,
     color: r.colorId === null ? null : colorCodeOf(r.colorId),
     variantId: r.variantId,
     status: r.status,
@@ -75,13 +81,13 @@ const bumpProgress = async (tx: Tx, userId: string): Promise<void> => {
 
 interface CategoryContext {
   id: string
-  variants: { id: string, rare: boolean, colorId: number }[]
+  variants: { id: string, type: string, rare: boolean, colorId: number }[]
   unlocked: boolean
 }
 
 const loadCategory = async (tx: Tx, userId: string, categoryId: string): Promise<CategoryContext> => {
   const vars = await tx
-    .select({ id: variants.id, rare: variants.rare, colorId: variants.colorId })
+    .select({ id: variants.id, type: variants.type, rare: variants.rare, colorId: variants.colorId })
     .from(variants)
     .where(eq(variants.categoryId, categoryId))
   // 每個 category 至少有一個 variant（seed 驗證），查不到即不存在
@@ -112,35 +118,66 @@ const acquiredVariants = async (tx: Tx, userId: string, categoryId: string): Pro
   return new Set(rows.map(r => r.variantId!))
 }
 
+interface Identity {
+  type: string | null
+  colorId: number | null
+  variantId: string | null
+  rare: boolean
+}
+
 /**
- * 依一致性規則檢查並整理寫入的欄位（以寫入後的最終狀態判斷）：
- * - variantId 必須屬於該 category，color 以 variant 回寫（帶了不一致的 color 回 422）
- * - 沒有 variantId 時，color 必須是該 category 中存在的顏色
- * - status = decor 時必須有 variantId
- * - category 未解鎖時不可寫入 rare variant（409）
+ * 依一致性規則整理 type / color / variant（rare 與解鎖的檢查由呼叫端處理）：
+ * - variantId 必須屬於該 category，type、color 以 variant 回寫（帶了不一致的值回 422）
+ * - 沒有 variantId 時，type 必須是該 category 的非 rare type（遊戲中沒有稀有盆）；
+ *   color 必須是該 category 中存在的顏色，type 也有值時必須是該 type 中存在的顏色
  */
-const normalize = (ctx: CategoryContext, fields: PikminFields) => {
-  let colorId = fields.color === null ? null : colorIdOf(fields.color)
+const resolveIdentity = (
+  ctx: CategoryContext,
+  fields: { type: string | null, color: ColorCode | null, variantId: string | null }
+): Identity => {
+  const colorId = fields.color === null ? null : colorIdOf(fields.color)
 
   if (fields.variantId !== null) {
     const variant = ctx.variants.find(v => v.id === fields.variantId)
     if (!variant) throw new UnprocessableError(`Variant ${fields.variantId} does not belong to category ${ctx.id}`)
+    if (fields.type !== null && fields.type !== variant.type) {
+      throw new UnprocessableError(`type does not match variant ${variant.id}`)
+    }
     if (colorId !== null && colorId !== variant.colorId) {
       throw new UnprocessableError(`color does not match variant ${variant.id}`)
     }
-    if (variant.rare && !ctx.unlocked) throw new CategoryLockedError(ctx.id)
-    colorId = variant.colorId
-  } else if (colorId !== null && !ctx.variants.some(v => v.colorId === colorId)) {
-    throw new UnprocessableError(`Category ${ctx.id} has no ${fields.color} variant`)
+    return { type: variant.type, colorId: variant.colorId, variantId: variant.id, rare: variant.rare }
   }
+
+  let candidates = ctx.variants.filter(v => !v.rare)
+  if (fields.type !== null) {
+    candidates = candidates.filter(v => v.type === fields.type)
+    if (!candidates.length) throw new UnprocessableError(`Category ${ctx.id} has no non-rare type ${fields.type}`)
+  }
+  if (colorId !== null && !ctx.variants.some(v => v.colorId === colorId && (fields.type === null || v.type === fields.type))) {
+    throw new UnprocessableError(`Category ${ctx.id} has no ${fields.color} variant${fields.type === null ? '' : ` of type ${fields.type}`}`)
+  }
+  return { type: fields.type, colorId, variantId: null, rare: false }
+}
+
+/**
+ * 依一致性規則檢查並整理寫入的欄位（以寫入後的最終狀態判斷）：
+ * - type / color / variant 見 resolveIdentity
+ * - status = decor 時必須有 variantId
+ * - category 未解鎖時不可寫入 rare variant（409）
+ */
+const normalize = (ctx: CategoryContext, fields: PikminFields) => {
+  const identity = resolveIdentity(ctx, fields)
+  if (identity.rare && !ctx.unlocked) throw new CategoryLockedError(ctx.id)
 
   if (fields.status === 'decor' && fields.variantId === null) {
     throw new UnprocessableError('variantId is required when status is decor')
   }
 
   return {
-    colorId,
-    variantId: fields.variantId,
+    type: identity.type,
+    colorId: identity.colorId,
+    variantId: identity.variantId,
     status: fields.status,
     name: fields.name,
     location: fields.location,
@@ -275,4 +312,94 @@ export const deletePikmin = async (tx: Tx, userId: string, id: string): Promise<
 
   const locked = await settleUnlock(tx, userId, ctx, before)
   return { pikmin: toPikmin(row!), category: { id: ctx.id, locked } }
+}
+
+/**
+ * POST /api/pikmins/batch：以目標數量新增（「我現在有幾隻」）。
+ * 以 key (categoryId, type, color, variantId) 計算目前的庫存（未刪除、未野放），
+ * 各 status 建立 `目標 − 目前` 隻，為負時當成 0；因此重送是安全的。
+ * rare 以寫入前的解鎖狀態檢查；新增不會造成鎖回，寫入後只判定解鎖。
+ */
+export const createPikminsBatch = async (
+  tx: Tx,
+  userId: string,
+  body: BatchCreateBody
+): Promise<BatchCreateResponse> => {
+  await bumpProgress(tx, userId)
+
+  const contexts = new Map<string, CategoryContext>()
+  for (const categoryId of new Set(body.items.map(i => i.categoryId))) {
+    contexts.set(categoryId, await loadCategory(tx, userId, categoryId))
+  }
+
+  const keyOf = (categoryId: string, i: Omit<Identity, 'rare'>) =>
+    JSON.stringify([categoryId, i.type, i.colorId, i.variantId])
+
+  // 以回寫後的值比較 key（例如一筆只帶 variantId、另一筆帶了相同的 type + color + variantId）
+  const items = body.items.map((item) => {
+    const ctx = contexts.get(item.categoryId)!
+    const identity = resolveIdentity(ctx, item)
+    return { item, ctx, identity, key: keyOf(ctx.id, identity) }
+  })
+  const keys = new Set<string>()
+  for (const { key } of items) {
+    if (keys.has(key)) throw new InvalidRequestError(`Duplicate item: ${key}`)
+    keys.add(key)
+  }
+
+  // 目前的庫存，依 key 與 status 統計
+  const current = new Map<string, number>()
+  const rows = await tx
+    .select({
+      categoryId: pikmins.categoryId,
+      type: pikmins.type,
+      colorId: pikmins.colorId,
+      variantId: pikmins.variantId,
+      status: pikmins.status,
+      n: count()
+    })
+    .from(pikmins)
+    .where(and(
+      eq(pikmins.userId, userId),
+      inArray(pikmins.categoryId, [...contexts.keys()]),
+      isNull(pikmins.deletedAt),
+      isNull(pikmins.releasedAt)
+    ))
+    .groupBy(pikmins.categoryId, pikmins.type, pikmins.colorId, pikmins.variantId, pikmins.status)
+  for (const r of rows) current.set(`${keyOf(r.categoryId, r)}:${r.status}`, r.n)
+
+  const values: (typeof pikmins.$inferInsert)[] = []
+  const foundAt = new Date()
+  for (const { item, ctx, identity, key } of items) {
+    for (const status of PIKMIN_STATUSES) {
+      const n = Math.max(0, item[status] - (current.get(`${key}:${status}`) ?? 0))
+      if (n === 0) continue
+      if (identity.rare && !ctx.unlocked) throw new CategoryLockedError(ctx.id)
+      for (let k = 0; k < n; k++) {
+        values.push({
+          id: crypto.randomUUID(),
+          userId,
+          categoryId: ctx.id,
+          type: identity.type,
+          colorId: identity.colorId,
+          variantId: identity.variantId,
+          status,
+          foundAt
+        })
+      }
+    }
+  }
+  const created = values.length ? await tx.insert(pikmins).values(values).returning() : []
+
+  const categories: BatchCreateResponse['categories'] = []
+  for (const ctx of contexts.values()) {
+    let locked = !ctx.unlocked
+    if (locked && isCategoryComplete(ctx, await acquiredVariants(tx, userId, ctx.id))) {
+      await tx.insert(userUnlocks).values({ userId, categoryId: ctx.id }).onConflictDoNothing()
+      locked = false
+    }
+    categories.push({ id: ctx.id, locked })
+  }
+
+  return { pikmins: created.map(toPikmin), categories }
 }
