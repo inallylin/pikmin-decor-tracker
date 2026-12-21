@@ -1,0 +1,324 @@
+{
+  "category": {
+    "restaurant": "餐廳",
+    "cafe": "咖啡廳",
+    "sweetshop": "甜點店",
+    "movie-theater": "電影院",
+    "pharmacy": "藥局",
+    "zoo": "動物園",
+    "forest": "森林",
+    "waterside": "水邊",
+    "post-office": "郵局",
+    "art-gallery": "美術館",
+    "airport": "機場",
+    "station": "車站",
+    "beach": "海灘",
+    "burger-place": "漢堡店",
+    "corner-store": "便利商店",
+    "supermarket": "超市",
+    "bakery": "麵包店",
+    "hair-salon": "美髮店",
+    "clothes-store": "服飾店",
+    "park": "公園",
+    "library-bookstore": "圖書館與書店",
+    "roadside": "路邊",
+    "sushi-restaurant": "壽司店",
+    "mountain": "山",
+    "stadium": "體育場",
+    "rainy-day": "雨天",
+    "snowy-day": "雪天",
+    "theme-park": "主題樂園",
+    "bus-stop": "公車站",
+    "italian-restaurant": "義式餐廳",
+    "ramen-restaurant": "拉麵店",
+    "bridge": "橋",
+    "hotel": "飯店",
+    "makeup-store": "化妝品店",
+    "shrine-temple": "神社與寺廟",
+    "appliances-store": "電器行",
+    "curry-restaurant": "咖哩店",
+    "diy-store": "居家修繕店",
+    "university-college": "大學",
+    "mexican-restaurant": "墨西哥餐廳",
+    "laundromats-dry-cleaners": "洗衣店",
+    "korean-restaurant": "韓式餐廳",
+    "stationery-store": "文具店"
+  },
+  "type": {
+    "restaurant": {
+      "chef-hat-rare": "稀有廚師帽",
+      "chef-hat": "廚師帽"
+    },
+    "cafe": {
+      "coffee-cup-rare": "稀有咖啡杯",
+      "coffee-cup": "咖啡杯"
+    },
+    "sweetshop": {
+      "macaron": "馬卡龍",
+      "donut": "甜甜圈"
+    },
+    "movie-theater": {
+      "popcorn-snack": "爆米花"
+    },
+    "pharmacy": {
+      "toothbrush-rare": "稀有牙刷",
+      "toothbrush": "牙刷"
+    },
+    "zoo": {
+      "dandelion": "蒲公英"
+    },
+    "forest": {
+      "stag-beetle-rare": "稀有鍬形蟲",
+      "acorn-rare": "稀有橡實",
+      "stag-beetle": "鍬形蟲",
+      "acorn": "橡實"
+    },
+    "waterside": {
+      "fishing-lure-rare": "稀有擬餌",
+      "fishing-lure": "擬餌"
+    },
+    "post-office": {
+      "stamp": "郵票"
+    },
+    "art-gallery": {
+      "picture-frame": "畫框"
+    },
+    "airport": {
+      "toy-airplane": "玩具飛機",
+      "luggage-tag": "行李吊牌"
+    },
+    "station": {
+      "ticket-rare": "稀有車票",
+      "paper-train": "紙火車",
+      "ticket": "車票",
+      "gold-ticket": "金色車票"
+    },
+    "beach": {
+      "shell": "貝殼"
+    },
+    "burger-place": {
+      "burger": "漢堡"
+    },
+    "corner-store": {
+      "bottle-cap": "瓶蓋",
+      "snack": "零食"
+    },
+    "supermarket": {
+      "banana-rare": "稀有香蕉",
+      "mushroom": "香菇",
+      "banana": "香蕉"
+    },
+    "bakery": {
+      "baguette-rare": "稀有法國麵包",
+      "baguette": "法國麵包",
+      "pastry": "糕點"
+    },
+    "hair-salon": {
+      "scissors-rare": "稀有剪刀",
+      "scissors": "剪刀"
+    },
+    "clothes-store": {
+      "hair-tie": "髮圈"
+    },
+    "park": {
+      "clover-rare": "稀有三葉草",
+      "four-leaf-clover-rare": "稀有四葉草",
+      "clover": "三葉草",
+      "four-leaf-clover": "四葉草"
+    },
+    "library-bookstore": {
+      "tiny-book": "迷你書"
+    },
+    "roadside": {
+      "coin-rare": "稀有硬幣",
+      "sticker": "貼紙",
+      "coin": "硬幣"
+    },
+    "sushi-restaurant": {
+      "sushi": "壽司"
+    },
+    "mountain": {
+      "mountain-pin-badge": "山的徽章"
+    },
+    "stadium": {
+      "ball-keychain-rare": "稀有球鑰匙圈",
+      "ball-keychain": "球鑰匙圈"
+    },
+    "rainy-day": {
+      "leaf-hat": "葉子帽"
+    },
+    "snowy-day": {
+      "snow": "雪"
+    },
+    "theme-park": {
+      "theme-park-ticket": "樂園門票"
+    },
+    "bus-stop": {
+      "bus-papercraft": "公車紙模型"
+    },
+    "italian-restaurant": {
+      "pizza": "披薩",
+      "pasta": "義大利麵"
+    },
+    "ramen-restaurant": {
+      "ramen-keychain": "拉麵鑰匙圈"
+    },
+    "bridge": {
+      "bridge-pin-badge": "橋的徽章"
+    },
+    "hotel": {
+      "hotel-amenities": "飯店備品"
+    },
+    "makeup-store": {
+      "makeup": "化妝品"
+    },
+    "shrine-temple": {
+      "fortune-very-lucky": "籤（大吉）",
+      "fortune-lucky": "籤（吉）",
+      "fortune-pretty-lucky": "籤（中吉）",
+      "fortune-a-little-lucky": "籤（小吉）",
+      "fortune-future-luck": "籤（末吉）"
+    },
+    "appliances-store": {
+      "battery": "電池",
+      "fairy-lights": "燈串"
+    },
+    "curry-restaurant": {
+      "curry-bowl": "咖哩碗"
+    },
+    "diy-store": {
+      "tool": "工具"
+    },
+    "university-college": {
+      "college-crest-patch": "校徽布章"
+    },
+    "mexican-restaurant": {
+      "taco": "塔可"
+    },
+    "laundromats-dry-cleaners": {
+      "laundry-item": "洗衣用品"
+    },
+    "korean-restaurant": {
+      "kimchi": "泡菜"
+    },
+    "stationery-store": {
+      "stationery": "文具"
+    }
+  },
+  "color": {
+    "red": "紅",
+    "yellow": "黃",
+    "blue": "藍",
+    "purple": "紫",
+    "white": "白",
+    "winged": "羽毛",
+    "rock": "岩石",
+    "ice": "冰"
+  },
+  "status": {
+    "pot": "盆",
+    "sprout": "苗",
+    "decor": "飾品"
+  },
+  "variant": {
+    "name": "{type}（{color}）",
+    "nameIndexed": "{type}（{color}）#{n}"
+  },
+  "common": {
+    "cancel": "取消",
+    "save": "存檔",
+    "retry": "重試",
+    "delete": "刪除",
+    "release": "野放",
+    "confirm": "確定",
+    "add": "新增",
+    "back": "返回列表",
+    "loadFailed": "載入失敗",
+    "language": "語言"
+  },
+  "auth": {
+    "login": "使用 Google 登入",
+    "logout": "登出",
+    "signedIn": "已登入",
+    "pleaseLogin": "請登入",
+    "loginStartFailed": "無法開始登入",
+    "loggingIn": "登入中…",
+    "loginFailed": "登入失敗",
+    "loginFailedRetry": "登入失敗，請再試一次",
+    "backHome": "回首頁",
+    "errors": {
+      "cancelled": "已取消登入",
+      "expired": "登入逾時或已在其他分頁完成，請再試一次",
+      "invalid_state": "登入狀態不符，請再試一次",
+      "verification_failed": "登入驗證失敗，請再試一次",
+      "network": "無法連線到伺服器，請稍後再試"
+    }
+  },
+  "card": {
+    "rare": "稀有",
+    "event": "活動",
+    "locked": "未解鎖",
+    "unknown": "未知",
+    "unknownTitle": "{place} · 未知"
+  },
+  "summary": {
+    "openList": "{name} 的 pikmin 列表",
+    "createOne": "新增一隻{status}",
+    "unknownList": "款式未知的 pikmin 列表"
+  },
+  "batch": {
+    "rowWalk": "萬步盆",
+    "rowPot": "一般盆",
+    "rowUnknown": "未知",
+    "rowEventPot": "盆",
+    "rowWithColor": "{label} · {color}"
+  },
+  "list": {
+    "empty": "沒有 pikmin",
+    "unnamed": "未命名",
+    "released": "已野放"
+  },
+  "detail": {
+    "status": "階段",
+    "variant": "款式",
+    "type": "種類",
+    "color": "顏色",
+    "name": "名稱",
+    "location": "地點",
+    "remark": "備註",
+    "foundAt": "發現時間",
+    "unspecified": "未指定",
+    "unknown": "未知",
+    "decorNeedsVariant": "飾品必須指定款式",
+    "eventNoSprout": "活動款式沒有苗階段",
+    "backwardTitle": "階段往回改",
+    "backwardContent": "確定要從{from}改回{to}？",
+    "releaseTitle": "野放",
+    "releaseContent": "確定要野放這隻 pikmin？野放後不會計入庫存。",
+    "deleteTitle": "刪除",
+    "deleteContent": "確定要刪除這隻 pikmin？用於修正加錯的資料。",
+    "saved": "已儲存",
+    "released": "已野放",
+    "deleted": "已刪除"
+  },
+  "quick": {
+    "added": "已新增 {name} {status} ×1",
+    "undo": "復原",
+    "undone": "已復原",
+    "failed": "新增失敗"
+  },
+  "errors": {
+    "network": "無法連線到伺服器",
+    "server": "伺服器錯誤（{status}）",
+    "retry": "{message}，請再試一次",
+    "rarePikminsExist": "更新導致稀有解鎖被取消，請先移除所有稀有 pikmin 再進行操作",
+    "categoryLocked": "此類別尚未解鎖，無法使用稀有款式",
+    "notFound": "這隻 pikmin 已不存在（可能已在其他裝置刪除），已重新載入資料",
+    "unprocessable": "資料與伺服器不一致（可能已在其他裝置修改），已重新載入資料"
+  },
+  "theme": {
+    "system": "深淺色：跟隨系統",
+    "light": "深淺色：淺色",
+    "dark": "深淺色：深色"
+  }
+}

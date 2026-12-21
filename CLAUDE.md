@@ -2,7 +2,7 @@
 
 追蹤 Pikmin Bloom 飾品皮克敏的收集進度。需要多裝置同步、多使用者，進度一律存在後端。
 
-> **規格變更進行中**：資料庫、seed、shared、API 已改為 pikmin / RESTful 設計；主資料也已改為 types 格式（自動組成 variant id、移除 name、rock）；資料流改為完全線上（不做離線、`GET /api/pikmins` 不再有 since）。登入已改為不使用 cookie 的 refresh / access token（見「登入」），前後端皆完成。前端有登入、收藏列表（`CollectionList`）、batch 新增（`BatchCreateModal`）、單筆新增（格子的 status icon）與單筆的列表 / 編輯 / 刪除 / 野放（`PikminModal`）。主資料已改為 wiki 完整內容與 `kind`（normal / rare / event），全端完成。待辦見文末「規格變更：程式碼待改」。
+> **規格變更進行中**：資料庫、seed、shared、API 已改為 pikmin / RESTful 設計；主資料也已改為 types 格式（自動組成 variant id、移除 name、rock）；資料流改為完全線上（不做離線、`GET /api/pikmins` 不再有 since）。登入已改為不使用 cookie 的 refresh / access token（見「登入」），前後端皆完成。前端有登入、收藏列表（`CollectionList`）、batch 新增（`BatchCreateModal`）、單筆新增（格子的 status icon）、單筆的列表 / 編輯 / 刪除 / 野放（`PikminModal`）與 en / zh 翻譯（vue-i18n）。主資料已改為 wiki 完整內容與 `kind`（normal / rare / event），全端完成。待辦見文末「規格變更：程式碼待改」。
 
 ## 技術選型（已定案）
 
@@ -19,6 +19,7 @@
 | 驗證 | Zod，schema 放在 `packages/shared`，前後端共用 |
 | 登入 | Google OAuth（前端主導 PKCE，後端以 `openid-client` v6 換 token）+ refresh token（後端可撤銷）換短效 access JWT，以 `Authorization` header 傳送，不使用 cookie |
 | 圖片 | Cloudflare R2，手動上傳後把網址寫進 seed（開發用 `r2.dev`，正式環境改自訂網域） |
+| 翻譯 | vue-i18n v11（Composition API；翻譯檔由 `@intlify/unplugin-vue-i18n` 在 build 時預先編譯） |
 | 套件管理 | pnpm workspace |
 | Lint | ESLint flat config（根目錄 `eslint.config.js`，全 monorepo 共用） |
 
@@ -63,9 +64,10 @@
 ```
 apps/web        Vue 前端
   src/api         API 呼叫（帶 access token、401 換發後重送）
-  src/stores      Pinia store（auth、categories、pikmins）
-  src/lib         純函式（PKCE、returnTo 檢查、variant 分組、batch 表單的列、pikmin 列表與 Unknown 的篩選、rare 檢查）
+  src/stores      Pinia store（auth、categories、pikmins、theme）
+  src/lib         純函式（PKCE、returnTo 檢查、variant 分組、batch 表單的列、pikmin 列表與 Unknown 的篩選、rare 檢查、主資料名稱）
   src/composables 組合式函式（單筆新增 `useQuickCreate`）
+  src/locales     翻譯檔（每個語系一個 JSON）
   src/components  元件；src/pages 頁面；src/router.ts 路由
 apps/api        Hono 後端（Workers）
   src/routes      路由（只負責驗證輸入與開交易）
@@ -148,12 +150,21 @@ category 名稱
 
 ### 翻譯
 
-- 前端提供 en / zh 兩種語系，翻譯檔放在前端，以 id 取得顯示文字：
+- 使用 vue-i18n v11，Composition API 模式（`legacy: false`，元件內 `const { t } = useI18n()`）。翻譯檔由 `@intlify/unplugin-vue-i18n` 在 build 時預先編譯，使用 runtime-only 版本，執行期不編譯字串（符合 CSP 的 `script-src 'self'`）。
+- 語系：先提供 en、zh（繁體中文），日後可能擴充其他語系。翻譯檔每個語系一個 JSON：`apps/web/src/locales/en.json`、`zh.json`。en 為基準語系。
+- 範圍：所有畫面文字都翻譯，包含主資料名稱、status、按鈕、確認對話框、錯誤訊息；Naive UI 的語系（`NConfigProvider` 的 `locale`、`date-locale`）隨目前語系切換。
+- 主資料以 id 取得顯示文字：
   - category：`category.<categoryId>`
-  - type：`type.<categoryId>.<type>`
+  - type：`type.<categoryId>.<type>`（rare type 的名稱直接寫在該 type 的翻譯中，例如 `type.forest.acorn-rare` 為「稀有橡實」，不由程式組字）
   - 顏色：`color.<colorCode>`
-- variant 的顯示文字由「type 名稱 + 顏色名稱」組成；同一個 type 內同色有多款時加上序號。
-- 主資料新增 category 或 type 時，同時補上前端翻譯；缺翻譯時退回顯示 id。
+- variant 的顯示文字由「type 名稱 + 顏色名稱」組成，同一個 type 內同色有多款時加上序號（第二款起）：
+  - en：`Acorn (Red)`、`Leaf Hat (Blue) #2`
+  - zh：`橡實（紅）`、`葉子帽（藍）#2`
+- 缺翻譯時退回 en（`fallbackLocale`），en 也沒有時顯示 id。主資料新增 category 或 type 時，同時補上各語系的翻譯。
+- zh 的主資料名稱以遊戲內的官方繁體中文名稱為準；初版由 Claude 整理草稿，使用者對照遊戲修正。
+- 預設語系依瀏覽器語言（`navigator.language` 以 `zh` 開頭為 zh，其他為 en）；`AuthBar` 提供切換，選擇存在 localStorage（偏好設定，不是資料快取），不存後端，各裝置各自設定。
+- vue-i18n 語法的特殊字元（`{`、`}`、`@`、`$`、`|`）要當文字時需跳脫，例如 `{'@'}`。
+- 翻譯字串不含 HTML（見「安全規則」的 XSS）；不使用 `v-html` 顯示翻譯，也不把使用者輸入組進翻譯字串（以參數傳入，由 Vue 轉義）。
 
 ### pikmin
 
@@ -366,7 +377,7 @@ CREATE TABLE user_unlocks (
 
 - 入口：`CategoryCard` 的 `#header-extra` 放 `IconPlus` 按鈕，category 由卡片帶入、不可改。
 - 標題為 category；下方 type-selector 切換 type（只有一個可選的 type 時不顯示）。未解鎖時 rare type 不出現在 selector；event type 一律出現（即使卡片上因為沒有擁有而不顯示，第一隻要從這裡新增）。切換 type 時保留已填的數字，存檔時一次送出所有 type 的變更。
-- 表格：每列一個 key，欄為 pot / sprout / decor 的數字輸入。`type` 為 null 的列放在最上方，不隨 type 切換；其下是目前 type 的列（一般盆列在前，再來是 variant 列；依顏色順序，同色多款依原順序，翻譯完成前以 variant id 區分）。
+- 表格：每列一個 key，欄為 pot / sprout / decor 的數字輸入。`type` 為 null 的列放在最上方，不隨 type 切換；其下是目前 type 的列（一般盆列在前，再來是 variant 列；依顏色順序，同色多款依原順序，以 variant 名稱的序號區分）。
 - 輸入初始值為該 key 目前的庫存（未刪除、未野放），只能往上加，不可低於初始值。存檔時只送有變動的列；沒有任何變動時停用存檔按鈕。按鈕為「取消」「存檔」，靠右。
 - 有哪些列、可填哪些欄由主資料推得（萬步盆列、一般盆列只看 normal variant；停用的欄不可輸入；自動帶入與「可由盆推得」的定義見「pikmin」）：
   - **萬步盆列**（一列）：`variantId` 為 null，`type`、`color` 能自動帶入就帶入，否則為 null。只有 pot（萬步盆沒有苗階段）。
@@ -458,6 +469,10 @@ CREATE TABLE user_unlocks (
 - 圖片延遲載入（`loading="lazy"`）。
 - category 有 `image_url` 時顯示在標題旁。
 - rare、event 的顯示規則見「分組顯示」。
+- 深淺色：三種模式，跟隨系統（`system`，預設）、淺色（`light`）、深色（`dark`）。
+  - `AuthBar` 語系選單旁一個圖示按鈕，點一下依序切換 system → light → dark：`IconDeviceDesktop`、`IconSun`、`IconMoon`；滑鼠移上去顯示翻譯後的模式名稱。
+  - 選擇存在 localStorage（偏好設定，與語系相同），不存後端，各裝置各自設定。
+  - 目前的模式由小型 store 保存；`App.vue` 依此設定 `NConfigProvider` 的 `theme`，`system` 時依 `useOsTheme()`。
 
 ## API
 
@@ -673,6 +688,8 @@ categories:
 
 ## 待決定
 
+- 翻譯的型別檢查與漏翻檢查：`t()` 的 key 檢查、各語系的 key 是否與 en 一致、主資料的每個 category / type 是否都有翻譯（測試或其他做法）
+
 - 主資料的圖片已放在 R2（`r2.dev` 的 `system/categories/<categoryId>.svg`、`system/decors/<variantId>.png`）；上傳時尚未設定 `Cache-Control`，正式環境換自訂網域時一併處理
 - 正式環境的網域配置：前後端是否同源（Pages 轉送 `/api`，或分開網域並開 CORS；登入不使用 cookie，兩者皆可）、R2 圖片的自訂網域
 - 多種登入方式（Apple、Facebook 等）：繼續自己做，或改用 Auth0（PKCE + JS 保存的 refresh token + JWT，結構與目前最接近；改用時移除 `refresh_tokens` 與 `/api/auth/*`，後端改以 JWKS 驗證，`users` 改以 Auth0 的使用者 id 識別）
@@ -690,7 +707,6 @@ pikmin 設計、主資料格式變更、改為完全線上的資料庫、seed、
 剩下前端：
 
 - `visibilitychange` 回到前景時重新取得資料、斷線恢復後重新載入（auth 已處理 `online`）。
-- 加入 en / zh 翻譯（見「翻譯」），取代主資料原本的 name；目前畫面直接顯示 id。
 
 前端已完成（實作位置）：
 
@@ -699,6 +715,8 @@ pikmin 設計、主資料格式變更、改為完全線上的資料庫、seed、
 - 單筆新增：`PikminSummary` 的 status icon → `src/composables/useQuickCreate.ts`（`POST /api/pikmins`、復原、重試）；可點的 status 由 `src/lib/batchRows.ts` 的 `variantStatuses` 推導（與 batch 的 variant 列共用）。
 - 單筆 pikmin 的列表、編輯、刪除、野放：`PikminSummary` 的圖片或卡片上的 Unknown → `PikminModal`（列表 ↔ `PikminDetailForm`）。
 - 寫入前的本機 rare 檢查：`src/lib/rareCheck.ts`；錯誤訊息與重新載入的判斷：`src/lib/describeError.ts`。
+- 翻譯：`src/i18n.ts`（vue-i18n 設定、語系偵測與 `setLocale`）、`src/locales/*.json`、主資料與 status 的名稱 `src/lib/catalogNames.ts`（以全域 i18n 取字串，元件以外也可使用）；語系選單在 `AuthBar`，Naive UI 語系在 `App.vue` 同步。zh 的主資料名稱為草稿，待對照遊戲修正。
+- 深淺色：store `src/stores/theme.ts`（模式與 localStorage）、`AuthBar` 的切換按鈕、`App.vue` 依模式與 `useOsTheme()` 設定 `theme`。
 
 ## 尚未實作
 

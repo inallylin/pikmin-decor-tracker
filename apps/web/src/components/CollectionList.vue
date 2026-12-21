@@ -3,6 +3,7 @@ import CategoryCard from '@/components/CategoryCard.vue'
 import { onMounted, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { NAlert, NButton, NSpace, NSpin } from 'naive-ui'
+import { useI18n } from 'vue-i18n'
 import { describeError } from '@/lib/describeError'
 import { useCategoriesStore } from '@/stores/categories'
 import { usePikminsStore } from '@/stores/pikmins'
@@ -11,6 +12,7 @@ const categoriesStore = useCategoriesStore()
 const pikminsStore = usePikminsStore()
 const { categories } = storeToRefs(categoriesStore)
 const { countsByVariant } = storeToRefs(pikminsStore)
+const { t } = useI18n()
 
 // =================
 //
@@ -47,10 +49,10 @@ onMounted(load)
 </script>
 
 <template>
-  <NAlert v-if="error" type="error" title="載入失敗">
+  <NAlert v-if="error" type="error" :title="t('common.loadFailed')">
     <NSpace align="center" justify="space-between">
       <span>{{ error }}</span>
-      <NButton size="small" :loading="loading" @click="load">重試</NButton>
+      <NButton size="small" :loading="loading" @click="load">{{ t('common.retry') }}</NButton>
     </NSpace>
   </NAlert>
   <NSpin v-else-if="loading && !categories.length" class="loading"></NSpin>

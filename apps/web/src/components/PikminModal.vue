@@ -12,11 +12,14 @@ import {
   NTooltip
 } from 'naive-ui'
 import { IconArrowLeft } from '@tabler/icons-vue'
+import { useI18n } from 'vue-i18n'
 import { STATUS_ICONS } from '@/constants/statusIcons'
+import { colorName, statusName, typeName } from '@/lib/catalogNames'
 import { usePikminsStore } from '@/stores/pikmins'
 import type { Category, Pikmin } from '@pikmin/shared'
 
 const pikminsStore = usePikminsStore()
+const { t, locale } = useI18n()
 
 // =================
 //
@@ -25,9 +28,9 @@ const pikminsStore = usePikminsStore()
 
 const show = defineModel<boolean>('show', { required: true })
 
-defineProps<{
+const props = defineProps<{
   category: Category
-  /** 列表標題（variant id 或 Unknown 的位置） */
+  /** 列表標題（翻譯後的 variant 名稱或 Unknown 的位置） */
   title: string
   /** 要列出的 pikmin（由父元件從 store 篩選，隨 store 更新） */
   pikmins: Pikmin[]
@@ -56,10 +59,14 @@ const editing = computed(() => pikminsStore.pikmins.find(p => p.id === editingId
 
 const statusIcon = (p: Pikmin) => STATUS_ICONS.find(s => s.status === p.status)!.icon
 
-const foundDate = (p: Pikmin) => new Date(p.foundAt).toLocaleDateString()
+const foundDate = (p: Pikmin) => new Date(p.foundAt).toLocaleDateString(locale.value)
 
 /** variant 未知時，列出已知的 type / color */
-const knownTraits = (p: Pikmin) => (p.variantId ? '' : [p.type, p.color].filter(Boolean).join(' · '))
+const knownTraits = (p: Pikmin) => {
+  if (p.variantId) return ''
+  const traits = [p.type && typeName(props.category.id, p.type), p.color && colorName(p.color)]
+  return traits.filter(Boolean).join(' · ')
+}
 
 // =================
 //
@@ -89,7 +96,7 @@ watch(editing, (p) => {
           quaternary
           circle
           size="small"
-          aria-label="返回列表"
+          :aria-label="t('common.back')"
           @click="editingId = null">
           <template #icon>
             <IconArrowLeft></IconArrowLeft>
@@ -108,7 +115,7 @@ watch(editing, (p) => {
     </PikminDetailForm>
 
     <template v-else>
-      <NEmpty v-if="!pikmins.length" size="small" description="沒有 pikmin"></NEmpty>
+      <NEmpty v-if="!pikmins.length" size="small" :description="t('list.empty')"></NEmpty>
       <NList v-else hoverable clickable>
         <NListItem
           v-for="p in pikmins"
@@ -118,11 +125,11 @@ watch(editing, (p) => {
           <NTooltip :disabled="!p.remark" placement="top-start">
             <template #trigger>
               <div class="item">
-                <component :is="statusIcon(p)" :size="18" :aria-label="p.status"></component>
-                <span class="name">{{ p.name || '未命名' }}</span>
+                <component :is="statusIcon(p)" :size="18" :aria-label="statusName(p.status)"></component>
+                <span class="name">{{ p.name || t('list.unnamed') }}</span>
                 <NText depth="3" class="meta">{{ foundDate(p) }}</NText>
                 <NText v-if="knownTraits(p)" depth="3" class="meta">{{ knownTraits(p) }}</NText>
-                <NTag v-if="p.releasedAt" size="small">已野放</NTag>
+                <NTag v-if="p.releasedAt" size="small">{{ t('list.released') }}</NTag>
               </div>
             </template>
             <span class="remark">{{ p.remark }}</span>

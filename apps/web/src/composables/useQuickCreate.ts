@@ -1,7 +1,9 @@
 import { h, reactive } from 'vue'
 import { NButton, useMessage, useNotification } from 'naive-ui'
 import { ApiError, deletePikmin, NetworkError, postPikmin } from '@/api/client'
-import { describeWriteError, RARE_ERROR_MESSAGES, shouldReload } from '@/lib/describeError'
+import { i18n } from '@/i18n'
+import { statusName, variantName } from '@/lib/catalogNames'
+import { describeWriteError, rareErrorMessage, shouldReload } from '@/lib/describeError'
 import { rareCheck } from '@/lib/rareCheck'
 import { useCategoriesStore } from '@/stores/categories'
 import { usePikminsStore } from '@/stores/pikmins'
@@ -9,6 +11,8 @@ import type { Category, CategoryVariant, CreatePikminBody, Pikmin, PikminStatus 
 
 /** 復原按鈕顯示的時間 */
 const UNDO_DURATION = 5000
+
+const { t } = i18n.global
 
 const isRetryable = (e: unknown) => e instanceof NetworkError || (e instanceof ApiError && e.status >= 500)
 
@@ -37,18 +41,24 @@ export const useQuickCreate = (getCategory: () => Category) => {
   const undo = async (pikmin: Pikmin) => {
     const local = rareCheck(getCategory(), pikminsStore.pikmins, pikmin.id, null)
     if (local) {
-      message.error(RARE_ERROR_MESSAGES[local])
+      message.error(rareErrorMessage(local))
       return
     }
     try {
       const res = await deletePikmin(pikmin.id)
       pikminsStore.replace(res.pikmin)
       categoriesStore.setLocked(res.category.id, res.category.locked)
-      message.success('已復原')
+      message.success(t('quick.undone'))
     } catch (e) {
       message.error(describeWriteError(e))
       if (shouldReload(e)) void reload()
     }
+  }
+
+  /** 「已新增 <variant> <status> ×1」 */
+  const addedMessage = (variant: CategoryVariant, status: PikminStatus) => {
+    const category = getCategory()
+    return t('quick.added', { name: variantName(category.id, category.variants, variant), status: statusName(status) })
   }
 
   const send = async (variant: CategoryVariant, body: CreatePikminBody) => {
@@ -58,9 +68,9 @@ export const useQuickCreate = (getCategory: () => Category) => {
       pikminsStore.add([res.pikmin])
       categoriesStore.setLocked(res.category.id, res.category.locked)
       const n = notification.success({
-        title: `已新增 ${variant.id} ${body.status} ×1`,
+        title: addedMessage(variant, body.status),
         duration: UNDO_DURATION,
-        action: actionButton('復原', () => {
+        action: actionButton(t('quick.undo'), () => {
           n.destroy()
           void undo(res.pikmin)
         })
@@ -68,13 +78,13 @@ export const useQuickCreate = (getCategory: () => Category) => {
     } catch (e) {
       if (isIdConflict(e)) {
         // 上次的請求其實已成功
-        message.success(`已新增 ${variant.id} ${body.status} ×1`)
+        message.success(addedMessage(variant, body.status))
         void reload()
       } else if (isRetryable(e)) {
         const n = notification.error({
-          title: '新增失敗',
+          title: t('quick.failed'),
           content: describeWriteError(e),
-          action: actionButton('重試', () => {
+          action: actionButton(t('common.retry'), () => {
             n.destroy()
             void send(variant, body)
           })
@@ -106,7 +116,7 @@ export const useQuickCreate = (getCategory: () => Category) => {
     }
     const local = rareCheck(category, pikminsStore.pikmins, body.id, body)
     if (local) {
-      message.error(RARE_ERROR_MESSAGES[local])
+      message.error(rareErrorMessage(local))
       return
     }
     void send(variant, body)

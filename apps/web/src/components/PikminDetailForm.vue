@@ -14,6 +14,7 @@ import {
   useDialog,
   useMessage
 } from 'naive-ui'
+import { useI18n } from 'vue-i18n'
 import {
   COLOR_CODES,
   PIKMIN_LOCATION_MAX,
@@ -23,7 +24,8 @@ import {
 } from '@pikmin/shared'
 import { deletePikmin, putPikmin } from '@/api/client'
 import { STATUS_ICONS } from '@/constants/statusIcons'
-import { describeWriteError, RARE_ERROR_MESSAGES, shouldReload } from '@/lib/describeError'
+import { colorName, statusName, typeName, variantName } from '@/lib/catalogNames'
+import { describeWriteError, rareErrorMessage, shouldReload } from '@/lib/describeError'
 import { rareCheck } from '@/lib/rareCheck'
 import { kindOfType } from '@/lib/variantGroups'
 import { useCategoriesStore } from '@/stores/categories'
@@ -53,6 +55,7 @@ const categoriesStore = useCategoriesStore()
 const pikminsStore = usePikminsStore()
 const dialog = useDialog()
 const message = useMessage()
+const { t } = useI18n()
 
 // =================
 //
@@ -98,11 +101,11 @@ const error = ref<string | null>(null)
 /** rare 只在已解鎖時列出，event 一律列出 */
 const variantOptions = computed(() => props.category.variants
   .filter(v => v.kind !== 'rare' || !props.category.locked)
-  .map(v => ({ label: v.id, value: v.id })))
+  .map(v => ({ label: variantName(props.category.id, props.category.variants, v), value: v.id })))
 
 /** variant 未指定時可選的 type：normal 與 event（遊戲中沒有稀有盆） */
 const typeOptions = computed(() => [...new Set(props.category.variants.filter(v => v.kind !== 'rare').map(v => v.type))]
-  .map(type => ({ label: type, value: type })))
+  .map(type => ({ label: typeName(props.category.id, type), value: type })))
 
 /** event 沒有苗階段（type 由 variant 帶入或手動選擇） */
 const isEvent = computed(() => kindOfType(props.category.variants, form.type) === 'event')
@@ -110,12 +113,12 @@ const isEvent = computed(() => kindOfType(props.category.variants, form.type) ==
 /** 該 category（有 type 時為該 type）中存在的顏色 */
 const colorOptions = computed(() => {
   const variants = props.category.variants.filter(v => form.type === null || v.type === form.type)
-  return COLOR_CODES.filter(c => variants.some(v => v.color === c)).map(c => ({ label: c, value: c }))
+  return COLOR_CODES.filter(c => variants.some(v => v.color === c)).map(c => ({ label: colorName(c), value: c }))
 })
 
 const invalidReason = computed(() => {
-  if (form.status === 'decor' && !form.variantId) return 'decor 必須指定 variant'
-  if (form.status === 'sprout' && isEvent.value) return 'event 沒有 sprout 階段'
+  if (form.status === 'decor' && !form.variantId) return t('detail.decorNeedsVariant')
+  if (form.status === 'sprout' && isEvent.value) return t('detail.eventNoSprout')
   return null
 })
 
@@ -145,7 +148,7 @@ const confirm = (title: string, content: string, positiveText: string) =>
       title,
       content,
       positiveText,
-      negativeText: '取消',
+      negativeText: t('common.cancel'),
       onPositiveClick: () => resolve(true),
       onNegativeClick: () => resolve(false),
       onClose: () => resolve(false),
@@ -158,7 +161,7 @@ const submit = async (after: Pikmin | null, send: () => Promise<PikminWriteRespo
   error.value = null
   const local = rareCheck(props.category, pikminsStore.pikmins, props.pikmin.id, after)
   if (local) {
-    error.value = RARE_ERROR_MESSAGES[local]
+    error.value = rareErrorMessage(local)
     return
   }
   busy.value = true
@@ -193,31 +196,32 @@ const toBody = (p: Pick<Pikmin, 'status' | 'variantId' | 'type' | 'color' | 'nam
 
 const onSave = async () => {
   const backward = PIKMIN_STATUSES.indexOf(form.status) < PIKMIN_STATUSES.indexOf(props.pikmin.status)
-  if (backward && !await confirm('階段往回改', `確定要從 ${props.pikmin.status} 改回 ${form.status}？`, '確定')) return
+  const content = t('detail.backwardContent', { from: statusName(props.pikmin.status), to: statusName(form.status) })
+  if (backward && !await confirm(t('detail.backwardTitle'), content, t('common.confirm'))) return
   const after: Pikmin = {
     ...props.pikmin,
     ...form,
     foundAt: new Date(form.foundAt).toISOString()
   }
-  await submit(after, () => putPikmin(props.pikmin.id, toBody(after)), '已儲存')
+  await submit(after, () => putPikmin(props.pikmin.id, toBody(after)), t('detail.saved'))
 }
 
 /** 野放：只改 releasedAt，不含表單中尚未存檔的修改 */
 const onRelease = async () => {
-  if (!await confirm('野放', '確定要野放這隻 pikmin？野放後不會計入庫存。', '野放')) return
+  if (!await confirm(t('detail.releaseTitle'), t('detail.releaseContent'), t('common.release'))) return
   const after: Pikmin = { ...props.pikmin, releasedAt: new Date().toISOString() }
-  await submit(after, () => putPikmin(props.pikmin.id, toBody(after)), '已野放')
+  await submit(after, () => putPikmin(props.pikmin.id, toBody(after)), t('detail.released'))
 }
 
 const onDelete = async () => {
-  if (!await confirm('刪除', '確定要刪除這隻 pikmin？用於修正加錯的資料。', '刪除')) return
-  await submit(null, () => deletePikmin(props.pikmin.id), '已刪除')
+  if (!await confirm(t('detail.deleteTitle'), t('detail.deleteContent'), t('common.delete'))) return
+  await submit(null, () => deletePikmin(props.pikmin.id), t('detail.deleted'))
 }
 </script>
 
 <template>
   <NForm label-placement="left" label-width="auto" :disabled="busy">
-    <NFormItem label="status">
+    <NFormItem :label="t('detail.status')">
       <NRadioGroup v-model:value="form.status">
         <NRadioButton
           v-for="{ status, icon } in STATUS_ICONS"
@@ -226,40 +230,40 @@ const onDelete = async () => {
           :disabled="(status === 'decor' && !form.variantId) || (status === 'sprout' && isEvent)">
           <span class="status">
             <component :is="icon" :size="14"></component>
-            {{ status }}
+            {{ statusName(status) }}
           </span>
         </NRadioButton>
       </NRadioGroup>
     </NFormItem>
-    <NFormItem label="variant">
+    <NFormItem :label="t('detail.variant')">
       <NSelect
         :value="form.variantId"
         :options="variantOptions"
         clearable
-        placeholder="未指定"
+        :placeholder="t('detail.unspecified')"
         @update:value="onVariantChange">
       </NSelect>
     </NFormItem>
-    <NFormItem label="type">
+    <NFormItem :label="t('detail.type')">
       <NSelect
         :value="form.type"
         :options="typeOptions"
         :disabled="!!form.variantId"
         clearable
-        placeholder="未知"
+        :placeholder="t('detail.unknown')"
         @update:value="onTypeChange">
       </NSelect>
     </NFormItem>
-    <NFormItem label="color">
+    <NFormItem :label="t('detail.color')">
       <NSelect
         v-model:value="form.color"
         :options="colorOptions"
         :disabled="!!form.variantId"
         clearable
-        placeholder="未知">
+        :placeholder="t('detail.unknown')">
       </NSelect>
     </NFormItem>
-    <NFormItem label="name">
+    <NFormItem :label="t('detail.name')">
       <NInput
         v-model:value="form.name"
         :maxlength="PIKMIN_NAME_MAX"
@@ -267,7 +271,7 @@ const onDelete = async () => {
         clearable>
       </NInput>
     </NFormItem>
-    <NFormItem label="location">
+    <NFormItem :label="t('detail.location')">
       <NInput
         v-model:value="form.location"
         :maxlength="PIKMIN_LOCATION_MAX"
@@ -275,7 +279,7 @@ const onDelete = async () => {
         clearable>
       </NInput>
     </NFormItem>
-    <NFormItem label="remark">
+    <NFormItem :label="t('detail.remark')">
       <NInput
         v-model:value="form.remark"
         type="textarea"
@@ -284,7 +288,7 @@ const onDelete = async () => {
         :autosize="{ minRows: 2, maxRows: 6 }">
       </NInput>
     </NFormItem>
-    <NFormItem label="foundAt">
+    <NFormItem :label="t('detail.foundAt')">
       <NDatePicker v-model:value="form.foundAt" type="datetime" :clearable="false"></NDatePicker>
     </NFormItem>
   </NForm>
@@ -298,9 +302,9 @@ const onDelete = async () => {
         ghost
         :disabled="busy"
         @click="onDelete">
-        刪除
+        {{ t('common.delete') }}
       </NButton>
-      <NButton v-if="!pikmin.releasedAt" :disabled="busy" @click="onRelease">野放</NButton>
+      <NButton v-if="!pikmin.releasedAt" :disabled="busy" @click="onRelease">{{ t('common.release') }}</NButton>
     </NSpace>
     <NButton
       type="primary"
@@ -308,7 +312,7 @@ const onDelete = async () => {
       :disabled="!!invalidReason"
       :title="invalidReason ?? undefined"
       @click="onSave">
-      存檔
+      {{ t('common.save') }}
     </NButton>
   </div>
 </template>

@@ -5,9 +5,11 @@ import PikminVariants from '@/components/PikminVariants.vue'
 import UnknownSummary from '@/components/UnknownSummary.vue'
 import { computed, ref } from 'vue'
 import { NButton, NCard, NTag, NText } from 'naive-ui'
-import { IconLock, IconPlus } from '@tabler/icons-vue'
+import { IconLock, IconStackPlus } from '@tabler/icons-vue'
+import { useI18n } from 'vue-i18n'
 import { useQuickCreate } from '@/composables/useQuickCreate'
 import { variantStatuses } from '@/lib/batchRows'
+import { categoryName, typeName, variantName } from '@/lib/catalogNames'
 import { ownsType, pikminsOfVariant, unknownPikmins, type UnknownSlot } from '@/lib/pikminList'
 import { groupByType } from '@/lib/variantGroups'
 import { usePikminsStore } from '@/stores/pikmins'
@@ -17,6 +19,7 @@ import type { Category, CategoryVariant, StatusCounts } from '@pikmin/shared'
 type ListTarget = { kind: 'variant', variant: CategoryVariant } | UnknownSlot
 
 const pikminsStore = usePikminsStore()
+const { t } = useI18n()
 
 // =================
 //
@@ -59,18 +62,19 @@ const creatableByVariant = computed(() =>
   new Map(props.category.variants.map(v => [v.id, variantStatuses(props.category, v)])))
 
 const listTitle = computed(() => {
-  const t = listTarget.value
-  if (!t) return ''
-  if (t.kind === 'variant') return t.variant.id
-  return `${t.kind === 'type' ? t.type : props.category.id} · Unknown`
+  const target = listTarget.value
+  if (!target) return ''
+  if (target.kind === 'variant') return variantName(props.category.id, props.category.variants, target.variant)
+  const place = target.kind === 'type' ? typeName(props.category.id, target.type) : categoryName(props.category.id)
+  return t('card.unknownTitle', { place })
 })
 
 /** 由 store 篩選，寫入後列表即時更新 */
 const listPikmins = computed(() => {
-  const t = listTarget.value
-  if (!t) return []
-  if (t.kind === 'variant') return pikminsOfVariant(pikminsStore.pikmins, t.variant.id)
-  return unknownSlotPikmins(t)
+  const target = listTarget.value
+  if (!target) return []
+  if (target.kind === 'variant') return pikminsOfVariant(pikminsStore.pikmins, target.variant.id)
+  return unknownSlotPikmins(target)
 })
 
 // =================
@@ -88,10 +92,10 @@ const openList = (target: ListTarget) => {
 </script>
 
 <template>
-  <NCard size="small">
+  <NCard size="small" style="border-radius: 16px;">
     <template #header>
       <div class="title">
-        <span>{{ category.id }}</span>
+        <span>{{ categoryName(category.id) }}</span>
         <UnknownSummary
           :pikmins="unknownSlotPikmins({ kind: 'category' })"
           @open="openList({ kind: 'category' })">
@@ -104,16 +108,16 @@ const openList = (target: ListTarget) => {
           v-if="category.imageUrl"
           class="category-image"
           :src="category.imageUrl"
-          :alt="category.id"
+          :alt="categoryName(category.id)"
           loading="lazy">
         <NButton
           circle
           quaternary
           size="small"
-          aria-label="新增"
+          :aria-label="t('common.add')"
           @click="showBatch = true">
           <template #icon>
-            <IconPlus></IconPlus>
+            <IconStackPlus></IconStackPlus>
           </template>
         </NButton>
       </div>
@@ -121,19 +125,20 @@ const openList = (target: ListTarget) => {
 
     <section v-for="group in groups" :key="group.type" class="group">
       <div class="group-title">
-        <NText strong>{{ group.type }}</NText>
+        <NText strong>{{ typeName(category.id, group.type) }}</NText>
         <template v-if="group.kind === 'rare'">
           <NTag size="small" type="warning">
-            稀有
+            {{ t('card.rare') }}
             <IconLock
               v-if="category.locked"
+              :aria-label="t('card.locked')"
               :size="14"
               style="vertical-align: text-bottom;"
             ></IconLock>
           </NTag>
         </template>
         <template v-else>
-          <NTag v-if="group.kind === 'event'" size="small" type="info">活動</NTag>
+          <NTag v-if="group.kind === 'event'" size="small" type="info">{{ t('card.event') }}</NTag>
           <UnknownSummary
             :pikmins="unknownSlotPikmins({ kind: 'type', type: group.type })"
             @open="openList({ kind: 'type', type: group.type })">
@@ -143,6 +148,7 @@ const openList = (target: ListTarget) => {
       <!-- 未解鎖的 rare 只顯示 type 名稱與鎖定標示 -->
       <PikminVariants
         v-if="group.kind !== 'rare' || !category.locked"
+        :category-id="category.id"
         :variants="group.variants"
         :counts-by-variant="countsByVariant"
         :creatable-by-variant="creatableByVariant"

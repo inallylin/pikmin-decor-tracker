@@ -1,8 +1,12 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { COLOR_SWATCHES } from '@/constants/colors'
+import { useI18n } from 'vue-i18n'
 import { STATUS_ICONS } from '@/constants/statusIcons'
+import { colorName, statusName } from '@/lib/catalogNames'
 import type { CategoryVariant, PikminStatus, StatusCounts } from '@pikmin/shared'
+
+const { t } = useI18n()
 
 // =================
 //
@@ -11,6 +15,8 @@ import type { CategoryVariant, PikminStatus, StatusCounts } from '@pikmin/shared
 
 const props = defineProps<{
   variant: CategoryVariant
+  /** 翻譯後的 variant 名稱 */
+  name: string
   /** 沒有任何 pikmin 時為 undefined */
   counts: StatusCounts | undefined
   /** rare variant 且 category 未解鎖 */
@@ -64,11 +70,11 @@ watch(() => props.variant.imageUrl, () => {
     class="summary"
     :class="{ locked }"
     :style="{ borderColor: swatch.color }"
-    :title="variant.id">
+    :title="name">
     <button
       type="button"
       class="media"
-      :aria-label="`${variant.id} 的 pikmin 列表`"
+      :aria-label="t('summary.openList', { name })"
       @click="emit('open')">
       <img
         v-if="showImage"
@@ -77,7 +83,7 @@ watch(() => props.variant.imageUrl, () => {
           unrevealed: !isCollected
         }"
         :src="variant.imageUrl ?? undefined"
-        :alt="variant.id"
+        :alt="name"
         loading="lazy"
         @error="imageFailed = true">
       <div
@@ -87,7 +93,7 @@ watch(() => props.variant.imageUrl, () => {
           unrevealed: !isCollected
         }"
         :style="{ backgroundColor: swatch.color, color: swatch.textColor }">
-        {{ variant.color }}
+        {{ colorName(variant.color) }}
       </div>
     </button>
     <div class="counts">
@@ -96,10 +102,10 @@ watch(() => props.variant.imageUrl, () => {
         :key="status"
         type="button"
         class="count"
-        :title="canCreate(status) ? `新增一隻 ${status}` : status"
+        :title="canCreate(status) ? t('summary.createOne', { status: statusName(status) }) : statusName(status)"
         :disabled="!canCreate(status)"
         @click="emit('create', status)">
-        <component :is="icon" :size="14" :aria-label="status"></component>
+        <component :is="icon" :size="14" :aria-label="statusName(status)"></component>
         {{ counts?.[status] ?? 0 }}
       </button>
     </div>
@@ -146,6 +152,15 @@ watch(() => props.variant.imageUrl, () => {
   align-items: center;
   justify-content: center;
   font-size: 12px;
+}
+.name {
+  max-width: 76px;
+  overflow: hidden;
+  font-size: 11px;
+  line-height: 1.3;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .counts {
   display: flex;

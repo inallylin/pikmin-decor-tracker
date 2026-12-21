@@ -1,0 +1,324 @@
+{
+  "category": {
+    "restaurant": "Restaurant",
+    "cafe": "Café",
+    "sweetshop": "Sweetshop",
+    "movie-theater": "Movie Theater",
+    "pharmacy": "Pharmacy",
+    "zoo": "Zoo",
+    "forest": "Forest",
+    "waterside": "Waterside",
+    "post-office": "Post Office",
+    "art-gallery": "Art Gallery",
+    "airport": "Airport",
+    "station": "Station",
+    "beach": "Beach",
+    "burger-place": "Burger Place",
+    "corner-store": "Corner Store",
+    "supermarket": "Supermarket",
+    "bakery": "Bakery",
+    "hair-salon": "Hair Salon",
+    "clothes-store": "Clothes Store",
+    "park": "Park",
+    "library-bookstore": "Library & Bookstore",
+    "roadside": "Roadside",
+    "sushi-restaurant": "Sushi Restaurant",
+    "mountain": "Mountain",
+    "stadium": "Stadium",
+    "rainy-day": "Rainy Day",
+    "snowy-day": "Snowy Day",
+    "theme-park": "Theme Park",
+    "bus-stop": "Bus Stop",
+    "italian-restaurant": "Italian Restaurant",
+    "ramen-restaurant": "Ramen Restaurant",
+    "bridge": "Bridge",
+    "hotel": "Hotel",
+    "makeup-store": "Makeup Store",
+    "shrine-temple": "Shrine & Temple",
+    "appliances-store": "Appliances Store",
+    "curry-restaurant": "Curry Restaurant",
+    "diy-store": "DIY Store",
+    "university-college": "University & College",
+    "mexican-restaurant": "Mexican Restaurant",
+    "laundromats-dry-cleaners": "Laundromats & Dry Cleaners",
+    "korean-restaurant": "Korean Restaurant",
+    "stationery-store": "Stationery Store"
+  },
+  "type": {
+    "restaurant": {
+      "chef-hat-rare": "Chef Hat (Rare)",
+      "chef-hat": "Chef Hat"
+    },
+    "cafe": {
+      "coffee-cup-rare": "Coffee Cup (Rare)",
+      "coffee-cup": "Coffee Cup"
+    },
+    "sweetshop": {
+      "macaron": "Macaron",
+      "donut": "Donut"
+    },
+    "movie-theater": {
+      "popcorn-snack": "Popcorn Snack"
+    },
+    "pharmacy": {
+      "toothbrush-rare": "Toothbrush (Rare)",
+      "toothbrush": "Toothbrush"
+    },
+    "zoo": {
+      "dandelion": "Dandelion"
+    },
+    "forest": {
+      "stag-beetle-rare": "Stag Beetle (Rare)",
+      "acorn-rare": "Acorn (Rare)",
+      "stag-beetle": "Stag Beetle",
+      "acorn": "Acorn"
+    },
+    "waterside": {
+      "fishing-lure-rare": "Fishing Lure (Rare)",
+      "fishing-lure": "Fishing Lure"
+    },
+    "post-office": {
+      "stamp": "Stamp"
+    },
+    "art-gallery": {
+      "picture-frame": "Picture Frame"
+    },
+    "airport": {
+      "toy-airplane": "Toy Airplane",
+      "luggage-tag": "Luggage Tag"
+    },
+    "station": {
+      "ticket-rare": "Ticket (Rare)",
+      "paper-train": "Paper Train",
+      "ticket": "Ticket",
+      "gold-ticket": "Gold Ticket"
+    },
+    "beach": {
+      "shell": "Shell"
+    },
+    "burger-place": {
+      "burger": "Burger"
+    },
+    "corner-store": {
+      "bottle-cap": "Bottle Cap",
+      "snack": "Snack"
+    },
+    "supermarket": {
+      "banana-rare": "Banana (Rare)",
+      "mushroom": "Mushroom",
+      "banana": "Banana"
+    },
+    "bakery": {
+      "baguette-rare": "Baguette (Rare)",
+      "baguette": "Baguette",
+      "pastry": "Pastry"
+    },
+    "hair-salon": {
+      "scissors-rare": "Scissors (Rare)",
+      "scissors": "Scissors"
+    },
+    "clothes-store": {
+      "hair-tie": "Hair Tie"
+    },
+    "park": {
+      "clover-rare": "Clover (Rare)",
+      "four-leaf-clover-rare": "Four-Leaf Clover (Rare)",
+      "clover": "Clover",
+      "four-leaf-clover": "Four-Leaf Clover"
+    },
+    "library-bookstore": {
+      "tiny-book": "Tiny Book"
+    },
+    "roadside": {
+      "coin-rare": "Coin (Rare)",
+      "sticker": "Sticker",
+      "coin": "Coin"
+    },
+    "sushi-restaurant": {
+      "sushi": "Sushi"
+    },
+    "mountain": {
+      "mountain-pin-badge": "Mountain Pin Badge"
+    },
+    "stadium": {
+      "ball-keychain-rare": "Ball Keychain (Rare)",
+      "ball-keychain": "Ball Keychain"
+    },
+    "rainy-day": {
+      "leaf-hat": "Leaf Hat"
+    },
+    "snowy-day": {
+      "snow": "Snow"
+    },
+    "theme-park": {
+      "theme-park-ticket": "Theme Park Ticket"
+    },
+    "bus-stop": {
+      "bus-papercraft": "Bus Papercraft"
+    },
+    "italian-restaurant": {
+      "pizza": "Pizza",
+      "pasta": "Pasta"
+    },
+    "ramen-restaurant": {
+      "ramen-keychain": "Ramen Keychain"
+    },
+    "bridge": {
+      "bridge-pin-badge": "Bridge Pin Badge"
+    },
+    "hotel": {
+      "hotel-amenities": "Hotel Amenities"
+    },
+    "makeup-store": {
+      "makeup": "Makeup"
+    },
+    "shrine-temple": {
+      "fortune-very-lucky": "Fortune (Very Lucky)",
+      "fortune-lucky": "Fortune (Lucky)",
+      "fortune-pretty-lucky": "Fortune (Pretty Lucky)",
+      "fortune-a-little-lucky": "Fortune (A Little Lucky)",
+      "fortune-future-luck": "Fortune (Future Luck)"
+    },
+    "appliances-store": {
+      "battery": "Battery",
+      "fairy-lights": "Fairy Lights"
+    },
+    "curry-restaurant": {
+      "curry-bowl": "Curry Bowl"
+    },
+    "diy-store": {
+      "tool": "Tool"
+    },
+    "university-college": {
+      "college-crest-patch": "College Crest Patch"
+    },
+    "mexican-restaurant": {
+      "taco": "Taco"
+    },
+    "laundromats-dry-cleaners": {
+      "laundry-item": "Laundry Item"
+    },
+    "korean-restaurant": {
+      "kimchi": "Kimchi"
+    },
+    "stationery-store": {
+      "stationery": "Stationery"
+    }
+  },
+  "color": {
+    "red": "Red",
+    "yellow": "Yellow",
+    "blue": "Blue",
+    "purple": "Purple",
+    "white": "White",
+    "winged": "Winged",
+    "rock": "Rock",
+    "ice": "Ice"
+  },
+  "status": {
+    "pot": "Pot",
+    "sprout": "Sprout",
+    "decor": "Decor"
+  },
+  "variant": {
+    "name": "{type} ({color})",
+    "nameIndexed": "{type} ({color}) #{n}"
+  },
+  "common": {
+    "cancel": "Cancel",
+    "save": "Save",
+    "retry": "Retry",
+    "delete": "Delete",
+    "release": "Release",
+    "confirm": "OK",
+    "add": "Add",
+    "back": "Back to list",
+    "loadFailed": "Failed to load",
+    "language": "Language"
+  },
+  "auth": {
+    "login": "Sign in with Google",
+    "logout": "Sign out",
+    "signedIn": "Signed in",
+    "pleaseLogin": "Please sign in",
+    "loginStartFailed": "Could not start sign-in",
+    "loggingIn": "Signing in…",
+    "loginFailed": "Sign-in failed",
+    "loginFailedRetry": "Sign-in failed, please try again",
+    "backHome": "Back to home",
+    "errors": {
+      "cancelled": "Sign-in was cancelled",
+      "expired": "Sign-in timed out or was completed in another tab, please try again",
+      "invalid_state": "Sign-in state mismatch, please try again",
+      "verification_failed": "Sign-in verification failed, please try again",
+      "network": "Could not reach the server, please try again later"
+    }
+  },
+  "card": {
+    "rare": "Rare",
+    "event": "Event",
+    "locked": "Locked",
+    "unknown": "Unknown",
+    "unknownTitle": "{place} · Unknown"
+  },
+  "summary": {
+    "openList": "Pikmin list of {name}",
+    "createOne": "Add one {status}",
+    "unknownList": "Pikmin with unknown variant"
+  },
+  "batch": {
+    "rowWalk": "Step pot",
+    "rowPot": "Pot",
+    "rowUnknown": "Unknown",
+    "rowEventPot": "Pot",
+    "rowWithColor": "{label} · {color}"
+  },
+  "list": {
+    "empty": "No pikmin",
+    "unnamed": "Unnamed",
+    "released": "Released"
+  },
+  "detail": {
+    "status": "Stage",
+    "variant": "Variant",
+    "type": "Type",
+    "color": "Color",
+    "name": "Name",
+    "location": "Location",
+    "remark": "Remark",
+    "foundAt": "Found at",
+    "unspecified": "Not specified",
+    "unknown": "Unknown",
+    "decorNeedsVariant": "Decor requires a variant",
+    "eventNoSprout": "Event types have no sprout stage",
+    "backwardTitle": "Move back a stage",
+    "backwardContent": "Change from {from} back to {to}?",
+    "releaseTitle": "Release",
+    "releaseContent": "Release this pikmin? Released pikmin are not counted in inventory.",
+    "deleteTitle": "Delete",
+    "deleteContent": "Delete this pikmin? Use this to fix data added by mistake.",
+    "saved": "Saved",
+    "released": "Released",
+    "deleted": "Deleted"
+  },
+  "quick": {
+    "added": "Added {name} {status} ×1",
+    "undo": "Undo",
+    "undone": "Undone",
+    "failed": "Failed to add"
+  },
+  "errors": {
+    "network": "Could not reach the server",
+    "server": "Server error ({status})",
+    "retry": "{message}, please try again",
+    "rarePikminsExist": "This change would re-lock the rare variants. Remove all rare pikmin first.",
+    "categoryLocked": "This category is not unlocked yet, rare variants are unavailable",
+    "notFound": "This pikmin no longer exists (it may have been deleted on another device). Data has been reloaded.",
+    "unprocessable": "Data is out of sync with the server (it may have been changed on another device). Data has been reloaded."
+  },
+  "theme": {
+    "system": "Theme: follow system",
+    "light": "Theme: light",
+    "dark": "Theme: dark"
+  }
+}

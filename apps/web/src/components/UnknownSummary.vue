@@ -1,8 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { isInInventory } from '@pikmin/shared'
 import { STATUS_ICONS } from '@/constants/statusIcons'
+import { statusName } from '@/lib/catalogNames'
 import type { Pikmin } from '@pikmin/shared'
+
+const { t } = useI18n()
 
 // =================
 //
@@ -43,15 +47,15 @@ const counts = computed(() => {
     v-if="pikmins.length"
     type="button"
     class="unknown"
-    aria-label="variant 未知的 pikmin 列表"
+    :aria-label="t('summary.unknownList')"
     @click="emit('open')">
-    Unknown:
+    {{ t('card.unknown') }}:
     <span
       v-for="{ status, icon } in STATUSES"
       :key="status"
       class="count"
-      :title="status">
-      <component :is="icon" :size="14" :aria-label="status"></component>
+      :title="statusName(status)">
+      <component :is="icon" :size="14" :aria-label="statusName(status)"></component>
       {{ counts[status] }}
     </span>
   </button>

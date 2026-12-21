@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import PikminSummary from '@/components/PikminSummary.vue'
 import { computed } from 'vue'
+import { variantName } from '@/lib/catalogNames'
 import { colorRows } from '@/lib/variantGroups'
 import type { CategoryVariant, PikminStatus, StatusCounts } from '@pikmin/shared'
 
@@ -10,6 +11,8 @@ import type { CategoryVariant, PikminStatus, StatusCounts } from '@pikmin/shared
 //
 
 const props = defineProps<{
+  categoryId: string
+  /** 同一個 type 的 variant（用於組成名稱的序號） */
   variants: CategoryVariant[]
   countsByVariant: ReadonlyMap<string, StatusCounts>
   locked?: boolean
@@ -40,6 +43,7 @@ const rows = computed(() => colorRows(props.variants))
         v-for="variant in row"
         :key="variant.id"
         :variant="variant"
+        :name="variantName(categoryId, variants, variant)"
         :counts="countsByVariant.get(variant.id)"
         :locked="locked"
         :creatable="creatableByVariant?.get(variant.id)"

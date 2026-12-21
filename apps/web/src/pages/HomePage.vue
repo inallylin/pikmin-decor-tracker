@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import AuthBar from '@/components/AuthBar.vue'
+import CollectionList from '@/components/CollectionList.vue'
 import { onMounted } from 'vue'
 import {
   NAlert,
@@ -9,11 +11,11 @@ import {
   NSpace,
   NSpin
 } from 'naive-ui'
-import AuthBar from '@/components/AuthBar.vue'
+import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
-import CollectionList from '@/components/CollectionList.vue'
 
 const auth = useAuthStore()
+const { t } = useI18n()
 
 onMounted(() => {
   // 剛從 /auth/callback/google 登入完成時已是 ready，不必再換發
@@ -29,14 +31,14 @@ onMounted(() => {
 
     <NLayoutContent class="content">
       <NSpin v-if="!auth.ready" class="loading"></NSpin>
-      <NAlert v-else-if="auth.loadError" type="error" title="載入失敗">
+      <NAlert v-else-if="auth.loadError" type="error" :title="t('common.loadFailed')">
         <NSpace align="center" justify="space-between">
           <span>{{ auth.loadError }}</span>
-          <NButton size="small" @click="auth.init()">重試</NButton>
+          <NButton size="small" @click="auth.init()">{{ t('common.retry') }}</NButton>
         </NSpace>
       </NAlert>
       <NAlert v-else-if="!auth.me" type="info">
-        請登入
+        {{ t('auth.pleaseLogin') }}
       </NAlert>
       <CollectionList v-else></CollectionList>
     </NLayoutContent>

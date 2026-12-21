@@ -10,11 +10,13 @@ import {
   NSpace,
   NTable
 } from 'naive-ui'
+import { useI18n } from 'vue-i18n'
 import { BATCH_COUNT_MAX, PIKMIN_STATUSES } from '@pikmin/shared'
 import { postPikminsBatch } from '@/api/client'
 import { COLOR_SWATCHES } from '@/constants/colors'
 import { STATUS_ICONS } from '@/constants/statusIcons'
-import { batchLayout, inventoryByKey, type BatchRow } from '@/lib/batchRows'
+import { batchLayout, inventoryByKey, type BatchRow, type BatchRowKind } from '@/lib/batchRows'
+import { categoryName, colorName, statusName, typeName, variantName } from '@/lib/catalogNames'
 import { describeWriteError, shouldReload } from '@/lib/describeError'
 import { useCategoriesStore } from '@/stores/categories'
 import { usePikminsStore } from '@/stores/pikmins'
@@ -22,6 +24,7 @@ import type { BatchCreateItem, Category, PikminStatus, StatusCounts } from '@pik
 
 const categoriesStore = useCategoriesStore()
 const pikminsStore = usePikminsStore()
+const { t } = useI18n()
 
 // =================
 //
@@ -38,6 +41,14 @@ const props = defineProps<{
 //
 // state
 //
+
+/** variant 以外的列名的翻譯 key */
+const ROW_LABEL_KEYS: Record<Exclude<BatchRowKind, 'variant'>, string> = {
+  walk: 'batch.rowWalk',
+  pot: 'batch.rowPot',
+  unknown: 'batch.rowUnknown',
+  eventPot: 'batch.rowEventPot'
+}
 
 const selectedType = ref<string | null>(null)
 
@@ -80,11 +91,11 @@ const setValue = (row: BatchRow, status: PikminStatus, value: number | null) => 
   values.value[row.id] = { ...values.value[row.id], [status]: n }
 }
 
-/** 列名：翻譯完成前以 variant id 顯示；萬步盆、一般盆附上已知的顏色 */
+/** 列名：variant 列為 variant 名稱；萬步盆、一般盆等附上已知的顏色 */
 const rowLabel = (row: BatchRow): string => {
-  if (row.variant) return row.variant.id
-  const base = { walk: '萬步盆', pot: '一般盆', unknown: '未知', eventPot: '盆', variant: '' }[row.kind]
-  return row.key.color ? `${base} · ${row.key.color}` : base
+  if (row.variant) return variantName(props.category.id, props.category.variants, row.variant)
+  const label = t(ROW_LABEL_KEYS[row.kind as Exclude<BatchRowKind, 'variant'>])
+  return row.key.color ? t('batch.rowWithColor', { label, color: colorName(row.key.color) }) : label
 }
 
 const swatchColor = (row: BatchRow): string | undefined => (row.key.color ? COLOR_SWATCHES[row.key.color].color : undefined)
@@ -139,7 +150,7 @@ watch(show, (open) => {
     v-model:show="show"
     preset="card"
     class="batch-modal"
-    :title="category.id"
+    :title="categoryName(category.id)"
     :mask-closable="!saving"
     :closable="!saving">
     <NSpace vertical>
@@ -151,7 +162,7 @@ watch(show, (open) => {
           v-for="type in layout.types"
           :key="type"
           :value="type"
-          :label="type">
+          :label="typeName(category.id, type)">
         </NRadioButton>
       </NRadioGroup>
 
@@ -160,8 +171,8 @@ watch(show, (open) => {
           <tr>
             <th></th>
             <th v-for="{ status, icon } in STATUS_ICONS" :key="status" class="count-header">
-              <component :is="icon" :size="16" :aria-label="status"></component>
-              {{ status }}
+              <component :is="icon" :size="16"></component>
+              {{ statusName(status) }}
             </th>
           </tr>
         </thead>
@@ -192,13 +203,13 @@ watch(show, (open) => {
 
     <template #footer>
       <NSpace justify="end">
-        <NButton :disabled="saving" @click="show = false">取消</NButton>
+        <NButton :disabled="saving" @click="show = false">{{ t('common.cancel') }}</NButton>
         <NButton
           type="primary"
           :loading="saving"
           :disabled="!changedRows.length"
           @click="onSave">
-          存檔
+          {{ t('common.save') }}
         </NButton>
       </NSpace>
     </template>
