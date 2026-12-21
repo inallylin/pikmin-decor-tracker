@@ -9,9 +9,10 @@ import {
 
 const forest = {
   variants: [
-    { id: 'acorn-red', rare: false },
-    { id: 'acorn-blue', rare: false },
-    { id: 'rare-acorn-red', rare: true }
+    { id: 'acorn-red', kind: 'normal' as const },
+    { id: 'acorn-blue', kind: 'normal' as const },
+    { id: 'acorn-rare-red', kind: 'rare' as const },
+    { id: 'gold-ticket-red', kind: 'event' as const }
   ]
 }
 const p = (variantId: string | null, status: PikminLike['status'], deletedAt: string | null = null): PikminLike =>
@@ -30,21 +31,22 @@ describe('acquiredVariantIds', () => {
 })
 
 describe('isCategoryComplete', () => {
-  it('所有非 rare variant 都取得才完成，rare 不列入', () => {
+  it('所有 normal variant 都取得才完成，rare、event 不列入', () => {
     expect(isCategoryComplete(forest, new Set(['acorn-red']))).toBe(false)
     expect(isCategoryComplete(forest, new Set(['acorn-red', 'acorn-blue']))).toBe(true)
   })
 })
 
 describe('causesLockBack', () => {
-  it('非 rare variant 失去最後一隻裝飾才鎖回', () => {
+  it('normal variant 失去最後一隻裝飾才鎖回', () => {
     const before = new Set(['acorn-red', 'acorn-blue'])
     expect(causesLockBack(forest, before, new Set(['acorn-blue']))).toBe(true)
     expect(causesLockBack(forest, before, before)).toBe(false)
   })
 
-  it('rare variant 失去裝飾、或原本就沒有取得的 variant 不影響', () => {
-    expect(causesLockBack(forest, new Set(['acorn-red', 'rare-acorn-red']), new Set(['acorn-red']))).toBe(false)
+  it('rare、event variant 失去裝飾、或原本就沒有取得的 variant 不影響', () => {
+    expect(causesLockBack(forest, new Set(['acorn-red', 'gold-ticket-red']), new Set(['acorn-red']))).toBe(false)
+    expect(causesLockBack(forest, new Set(['acorn-red', 'acorn-rare-red']), new Set(['acorn-red']))).toBe(false)
     expect(causesLockBack(forest, new Set(['acorn-red']), new Set(['acorn-red']))).toBe(false)
   })
 })

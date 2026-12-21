@@ -5,14 +5,18 @@ import {
   LoginResponseSchema,
   MeResponseSchema,
   PikminsResponseSchema,
+  PikminWriteResponseSchema,
   type AccessTokenResponse,
   type BatchCreateBody,
   type BatchCreateResponse,
   type CategoriesResponse,
+  type CreatePikminBody,
   type GoogleLoginBody,
   type LoginResponse,
   type MeResponse,
-  type PikminsResponse
+  type PikminsResponse,
+  type PikminWriteResponse,
+  type UpdatePikminBody
 } from '@pikmin/shared'
 
 const BASE = import.meta.env.VITE_API_BASE ?? ''
@@ -117,8 +121,26 @@ export const fetchPikmins = async (): Promise<PikminsResponse> => {
   return PikminsResponseSchema.parse(await res.json())
 }
 
+/** 建立 pikmin（id 由前端產生；重送沿用同一個 id，已存在時回 409 id_conflict） */
+export const postPikmin = async (body: CreatePikminBody): Promise<PikminWriteResponse> => {
+  const res = await request('/api/pikmins', json(body))
+  return PikminWriteResponseSchema.parse(await res.json())
+}
+
 /** 以目標數量批次新增（重送相同 body 不會重複建立） */
 export const postPikminsBatch = async (body: BatchCreateBody): Promise<BatchCreateResponse> => {
   const res = await request('/api/pikmins/batch', json(body))
   return BatchCreateResponseSchema.parse(await res.json())
+}
+
+/** 更新 pikmin（整筆取代，不可改 categoryId） */
+export const putPikmin = async (id: string, body: UpdatePikminBody): Promise<PikminWriteResponse> => {
+  const res = await request(`/api/pikmins/${encodeURIComponent(id)}`, { ...json(body), method: 'PUT' })
+  return PikminWriteResponseSchema.parse(await res.json())
+}
+
+/** 刪除 pikmin（軟刪除；回應的 pikmin.deletedAt 有值） */
+export const deletePikmin = async (id: string): Promise<PikminWriteResponse> => {
+  const res = await request(`/api/pikmins/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  return PikminWriteResponseSchema.parse(await res.json())
 }

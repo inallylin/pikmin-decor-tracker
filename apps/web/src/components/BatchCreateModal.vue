@@ -11,11 +11,11 @@ import {
   NTable
 } from 'naive-ui'
 import { BATCH_COUNT_MAX, PIKMIN_STATUSES } from '@pikmin/shared'
-import { ApiError, NetworkError, postPikminsBatch } from '@/api/client'
+import { postPikminsBatch } from '@/api/client'
 import { COLOR_SWATCHES } from '@/constants/colors'
 import { STATUS_ICONS } from '@/constants/statusIcons'
 import { batchLayout, inventoryByKey, type BatchRow } from '@/lib/batchRows'
-import { describeError } from '@/lib/describeError'
+import { describeWriteError, shouldReload } from '@/lib/describeError'
 import { useCategoriesStore } from '@/stores/categories'
 import { usePikminsStore } from '@/stores/pikmins'
 import type { BatchCreateItem, Category, PikminStatus, StatusCounts } from '@pikmin/shared'
@@ -83,7 +83,7 @@ const setValue = (row: BatchRow, status: PikminStatus, value: number | null) => 
 /** 列名：翻譯完成前以 variant id 顯示；萬步盆、一般盆附上已知的顏色 */
 const rowLabel = (row: BatchRow): string => {
   if (row.variant) return row.variant.id
-  const base = { walk: '萬步盆', pot: '一般盆', unknown: '未知', variant: '' }[row.kind]
+  const base = { walk: '萬步盆', pot: '一般盆', unknown: '未知', eventPot: '盆', variant: '' }[row.kind]
   return row.key.color ? `${base} · ${row.key.color}` : base
 }
 
@@ -94,16 +94,6 @@ const resetForm = () => {
   values.value = {}
   selectedType.value = layout.value.types[0] ?? null
   error.value = null
-}
-
-const describeSaveError = (e: unknown): string => {
-  if (e instanceof ApiError && (e.body as { error?: string } | null)?.error === 'category_locked') {
-    return '此 category 尚未解鎖，無法新增稀有款式'
-  }
-  if (e instanceof NetworkError || (e instanceof ApiError && e.status >= 500)) {
-    return `${describeError(e)}，可再按一次存檔重試`
-  }
-  return describeError(e)
 }
 
 /** 資料可能已被其他裝置修改：重新載入（表單內容保留） */
@@ -126,8 +116,8 @@ const onSave = async () => {
     for (const c of res.categories) categoriesStore.setLocked(c.id, c.locked)
     show.value = false
   } catch (e) {
-    error.value = describeSaveError(e)
-    if (e instanceof ApiError && [404, 409, 422].includes(e.status)) void reload()
+    error.value = describeWriteError(e)
+    if (shouldReload(e)) void reload()
   } finally {
     saving.value = false
   }

@@ -1,6 +1,8 @@
 import { fileURLToPath } from 'node:url'
 import { CatalogError, loadCatalog } from './catalog'
 
+const KIND_MARK = { normal: '·', rare: '★', event: '◆' } as const
+
 // 不連資料庫，只驗證 seed/*.yaml 的格式與規則，並列出每個 type 的 variant 數與顏色分布供目視核對
 const dir = fileURLToPath(new URL('..', import.meta.url))
 loadCatalog(dir)
@@ -11,7 +13,7 @@ loadCatalog(dir)
       // 依 type 分組（YAML 中 type 的順序），列出 id 範圍供核對
       const groups = new Map<string, typeof c.variants>()
       for (const v of c.variants) {
-        const key = `${v.rare ? '★' : '·'} ${v.type}`
+        const key = `${KIND_MARK[v.kind]} ${v.type}`
         groups.set(key, [...(groups.get(key) ?? []), v])
       }
       for (const [label, vs] of groups) {

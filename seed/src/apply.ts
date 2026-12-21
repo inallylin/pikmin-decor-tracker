@@ -73,20 +73,20 @@ export const applyCatalog = async (db: PoolClient, catalog: SeedCategory[]): Pro
   cats.rows.forEach(record('category'))
 
   const vars = await db.query<{ id: string, inserted: boolean }>(
-    `INSERT INTO variants (id, category_id, type, rare, color_id, image_url, sort_order)
-     SELECT * FROM unnest($1::text[], $2::text[], $3::text[], $4::boolean[], $5::smallint[], $6::text[], $7::int[])
+    `INSERT INTO variants (id, category_id, type, kind, color_id, image_url, sort_order)
+     SELECT * FROM unnest($1::text[], $2::text[], $3::text[], $4::variant_kind[], $5::smallint[], $6::text[], $7::int[])
      ON CONFLICT (id) DO UPDATE
-       SET type = EXCLUDED.type, rare = EXCLUDED.rare, color_id = EXCLUDED.color_id,
+       SET type = EXCLUDED.type, kind = EXCLUDED.kind, color_id = EXCLUDED.color_id,
            image_url = EXCLUDED.image_url, sort_order = EXCLUDED.sort_order
-       WHERE (variants.type, variants.rare, variants.color_id, variants.image_url, variants.sort_order)
+       WHERE (variants.type, variants.kind, variants.color_id, variants.image_url, variants.sort_order)
              IS DISTINCT FROM
-             (EXCLUDED.type, EXCLUDED.rare, EXCLUDED.color_id, EXCLUDED.image_url, EXCLUDED.sort_order)
+             (EXCLUDED.type, EXCLUDED.kind, EXCLUDED.color_id, EXCLUDED.image_url, EXCLUDED.sort_order)
      RETURNING id, (xmax = 0) AS inserted`,
     [
       variants.map(v => v.id),
       variants.map(v => v.categoryId),
       variants.map(v => v.type),
-      variants.map(v => v.rare),
+      variants.map(v => v.kind),
       variants.map(v => colorIdOf(v.color)),
       variants.map(v => v.imageUrl),
       variants.map(v => v.sortOrder)

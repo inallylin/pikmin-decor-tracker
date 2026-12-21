@@ -8,7 +8,7 @@ export const PIKMIN_REMARK_MAX = 1000
 /**
  * 可由使用者編輯的欄位。PUT 為整筆取代：省略的欄位回到預設值。
  * variantId 有值時，後端以 variant 回寫 type、color（帶了不一致的值回 422）。
- * variantId 為空時，type 只能是該 category 的非 rare type（遊戲中沒有稀有盆）。
+ * variantId 為空時，type 只能是該 category 的 normal 或 event type（遊戲中沒有稀有盆）；event type 不可為 sprout。
  */
 export const PikminFieldsSchema = z.object({
   type: CatalogIdSchema.nullable().default(null),

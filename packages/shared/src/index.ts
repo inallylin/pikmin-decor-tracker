@@ -1,5 +1,6 @@
 export * from './colors'
 export * from './status'
+export * from './kinds'
 export * from './completion'
 export * from './schemas/common'
 export * from './schemas/categories'

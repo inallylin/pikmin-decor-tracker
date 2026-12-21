@@ -40,7 +40,7 @@ export const getCategories = async (
       list.push({
         id: v.id,
         type: v.type,
-        rare: v.rare,
+        kind: v.kind,
         color: colorCodeOf(v.colorId),
         imageUrl: v.imageUrl
       })

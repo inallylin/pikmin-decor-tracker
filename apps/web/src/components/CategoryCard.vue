@@ -1,11 +1,22 @@
 <script setup lang="ts">
 import BatchCreateModal from '@/components/BatchCreateModal.vue'
+import PikminModal from '@/components/PikminModal.vue'
 import PikminVariants from '@/components/PikminVariants.vue'
+import UnknownSummary from '@/components/UnknownSummary.vue'
 import { computed, ref } from 'vue'
 import { NButton, NCard, NTag, NText } from 'naive-ui'
-import { IconPlus } from '@tabler/icons-vue'
+import { IconLock, IconPlus } from '@tabler/icons-vue'
+import { useQuickCreate } from '@/composables/useQuickCreate'
+import { variantStatuses } from '@/lib/batchRows'
+import { ownsType, pikminsOfVariant, unknownPikmins, type UnknownSlot } from '@/lib/pikminList'
 import { groupByType } from '@/lib/variantGroups'
-import type { Category, StatusCounts } from '@pikmin/shared'
+import { usePikminsStore } from '@/stores/pikmins'
+import type { Category, CategoryVariant, StatusCounts } from '@pikmin/shared'
+
+/** pikmin 列表要列出的對象：某個 variant，或某個位置的 Unknown */
+type ListTarget = { kind: 'variant', variant: CategoryVariant } | UnknownSlot
+
+const pikminsStore = usePikminsStore()
 
 // =================
 //
@@ -17,6 +28,8 @@ const props = defineProps<{
   countsByVariant: ReadonlyMap<string, StatusCounts>
 }>()
 
+const { pending, create } = useQuickCreate(() => props.category)
+
 // =================
 //
 // state
@@ -24,23 +37,67 @@ const props = defineProps<{
 
 const showBatch = ref(false)
 
+/** 點格子或 Unknown 開啟的 pikmin 列表 */
+const listTarget = ref<ListTarget | null>(null)
+
+const showPikmins = ref(false)
+
 // =================
 //
 // computed
 //
 
-const groups = computed(() => groupByType(props.category.variants))
+/**
+ * 依 kind 排列的 type 分組（見 CLAUDE.md「分組顯示」）：
+ * event type 只在使用者擁有該 type 的 pikmin（任何階段、含已野放）時顯示
+ */
+const groups = computed(() => groupByType(props.category.variants)
+  .filter(g => g.kind !== 'event' || ownsType(pikminsStore.pikmins, props.category.id, g.type)))
 
-const normalGroups = computed(() => groups.value.filter(g => !g.rare))
+/** 各 variant 可點 icon 新增的 status（見 CLAUDE.md「單筆新增」） */
+const creatableByVariant = computed(() =>
+  new Map(props.category.variants.map(v => [v.id, variantStatuses(props.category, v)])))
 
-const rareGroups = computed(() => groups.value.filter(g => g.rare))
+const listTitle = computed(() => {
+  const t = listTarget.value
+  if (!t) return ''
+  if (t.kind === 'variant') return t.variant.id
+  return `${t.kind === 'type' ? t.type : props.category.id} · Unknown`
+})
 
-// 只有一個非 rare 的 type 時直接展開，不顯示組名
-const showNormalTitles = computed(() => normalGroups.value.length > 1)
+/** 由 store 篩選，寫入後列表即時更新 */
+const listPikmins = computed(() => {
+  const t = listTarget.value
+  if (!t) return []
+  if (t.kind === 'variant') return pikminsOfVariant(pikminsStore.pikmins, t.variant.id)
+  return unknownSlotPikmins(t)
+})
+
+// =================
+//
+// methods
+//
+
+const unknownSlotPikmins = (slot: UnknownSlot) =>
+  unknownPikmins(pikminsStore.pikmins, props.category.id, slot)
+
+const openList = (target: ListTarget) => {
+  listTarget.value = target
+  showPikmins.value = true
+}
 </script>
 
 <template>
-  <NCard :title="category.id" size="small">
+  <NCard size="small">
+    <template #header>
+      <div class="title">
+        <span>{{ category.id }}</span>
+        <UnknownSummary
+          :pikmins="unknownSlotPikmins({ kind: 'category' })"
+          @open="openList({ kind: 'category' })">
+        </UnknownSummary>
+      </div>
+    </template>
     <template #header-extra>
       <div class="header-extra">
         <img
@@ -62,33 +119,46 @@ const showNormalTitles = computed(() => normalGroups.value.length > 1)
       </div>
     </template>
 
-    <section v-for="group in normalGroups" :key="group.type" class="group">
-      <NText v-if="showNormalTitles" strong class="group-title">
-        {{ group.type }}
-      </NText>
+    <section v-for="group in groups" :key="group.type" class="group">
+      <div class="group-title">
+        <NText strong>{{ group.type }}</NText>
+        <template v-if="group.kind === 'rare'">
+          <NTag size="small" type="warning">
+            稀有
+            <IconLock
+              v-if="category.locked"
+              :size="14"
+              style="vertical-align: text-bottom;"
+            ></IconLock>
+          </NTag>
+        </template>
+        <template v-else>
+          <NTag v-if="group.kind === 'event'" size="small" type="info">活動</NTag>
+          <UnknownSummary
+            :pikmins="unknownSlotPikmins({ kind: 'type', type: group.type })"
+            @open="openList({ kind: 'type', type: group.type })">
+          </UnknownSummary>
+        </template>
+      </div>
+      <!-- 未解鎖的 rare 只顯示 type 名稱與鎖定標示 -->
       <PikminVariants
+        v-if="group.kind !== 'rare' || !category.locked"
         :variants="group.variants"
         :counts-by-variant="countsByVariant"
-      ></PikminVariants>
+        :creatable-by-variant="creatableByVariant"
+        :pending-ids="pending"
+        @open="openList({ kind: 'variant', variant: $event })"
+        @create="create">
+      </PikminVariants>
     </section>
 
-    <template v-if="rareGroups.length">
-      <div class="rare-header">
-        <NText strong>稀有</NText>
-        <NTag v-if="category.locked" size="small">未解鎖</NTag>
-      </div>
-      <section v-for="group in rareGroups" :key="group.type" class="group">
-        <NText strong class="group-title">{{ group.type }}</NText>
-        <PikminVariants
-          v-if="!category.locked"
-          :variants="group.variants"
-          :counts-by-variant="countsByVariant"
-          :locked="category.locked">
-        </PikminVariants>
-      </section>
-    </template>
-
     <BatchCreateModal v-model:show="showBatch" :category="category"></BatchCreateModal>
+    <PikminModal
+      v-model:show="showPikmins"
+      :category="category"
+      :title="listTitle"
+      :pikmins="listPikmins">
+    </PikminModal>
   </NCard>
 </template>
 
@@ -101,18 +171,16 @@ const showNormalTitles = computed(() => normalGroups.value.length > 1)
 .category-image {
   height: 32px;
 }
-.group + .group,
-.rare-header {
+.group + .group {
   margin-top: 12px;
 }
+.title,
 .group-title {
-  display: block;
-  margin-bottom: 6px;
-}
-.rare-header {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+.group-title {
   margin-bottom: 6px;
 }
 </style>

@@ -27,8 +27,20 @@ export const usePikminsStore = defineStore('pikmins', () => {
     pikmins.value.push(...created)
   }
 
+  /** 以寫入回應更新一隻（deletedAt 有值時移除） */
+  const replace = (pikmin: Pikmin) => {
+    const i = pikmins.value.findIndex(p => p.id === pikmin.id)
+    if (pikmin.deletedAt) {
+      if (i !== -1) pikmins.value.splice(i, 1)
+    } else if (i === -1) {
+      pikmins.value.push(pikmin)
+    } else {
+      pikmins.value[i] = pikmin
+    }
+  }
+
   // 換使用者（其他分頁登出或換帳號登入）時清除，避免顯示上一個使用者的資料
   watch(() => auth.me?.id, reset)
 
-  return { pikmins, countsByVariant, load, reset, add }
+  return { pikmins, countsByVariant, load, reset, add, replace }
 })

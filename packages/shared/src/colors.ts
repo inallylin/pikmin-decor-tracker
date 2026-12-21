@@ -5,7 +5,7 @@ export const COLOR_CODES = [
   'blue',
   'purple',
   'white',
-  'pink',
+  'winged',
   'rock',
   'ice'
 ] as const

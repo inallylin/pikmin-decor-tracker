@@ -1,3 +1,4 @@
+import type { VariantKind } from './kinds'
 import type { PikminStatus } from './status'
 
 /** 判定只需要的 pikmin 欄位 */
@@ -10,7 +11,7 @@ export interface PikminLike {
 
 export interface VariantLike {
   id: string
-  rare: boolean
+  kind: VariantKind
 }
 
 export interface CategoryLike {
@@ -34,16 +35,17 @@ export const acquiredVariantIds = (pikmins: Iterable<PikminLike>): Set<string> =
   return ids
 }
 
-export const normalVariants = <V extends VariantLike>(cat: { variants: V[] }) => cat.variants.filter(v => !v.rare)
-export const rareVariants = <V extends VariantLike>(cat: { variants: V[] }) => cat.variants.filter(v => v.rare)
+export const normalVariants = <V extends VariantLike>(cat: { variants: V[] }) => cat.variants.filter(v => v.kind === 'normal')
+export const rareVariants = <V extends VariantLike>(cat: { variants: V[] }) => cat.variants.filter(v => v.kind === 'rare')
+export const eventVariants = <V extends VariantLike>(cat: { variants: V[] }) => cat.variants.filter(v => v.kind === 'event')
 
-/** category 完成 = 所有非 rare variant 都已取得 */
+/** category 完成 = 所有 normal variant 都已取得（rare、event 不計） */
 export const isCategoryComplete = (cat: CategoryLike, acquired: ReadonlySet<string>): boolean => {
   return normalVariants(cat).every(v => acquired.has(v.id))
 }
 
 /**
- * 寫入前後比較：某個非 rare variant 由已取得變成未取得 → 該 category 應鎖回。
+ * 寫入前後比較：某個 normal variant 由已取得變成未取得 → 該 category 應鎖回。
  * 野放、遊戲更新新增 variant 都不會造成這種變化。
  */
 export const causesLockBack = (

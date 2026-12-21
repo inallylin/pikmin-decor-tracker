@@ -13,7 +13,8 @@ import {
   type PikminFields,
   type PikminsResponse,
   type PikminWriteResponse,
-  type UpdatePikminBody
+  type UpdatePikminBody,
+  type VariantKind
 } from '@pikmin/shared'
 import type { HttpDb, PoolDb } from '../db/client'
 import { pikmins, userUnlocks, users, variants } from '../db/schema'
@@ -81,13 +82,13 @@ const bumpProgress = async (tx: Tx, userId: string): Promise<void> => {
 
 interface CategoryContext {
   id: string
-  variants: { id: string, type: string, rare: boolean, colorId: number }[]
+  variants: { id: string, type: string, kind: VariantKind, colorId: number }[]
   unlocked: boolean
 }
 
 const loadCategory = async (tx: Tx, userId: string, categoryId: string): Promise<CategoryContext> => {
   const vars = await tx
-    .select({ id: variants.id, type: variants.type, rare: variants.rare, colorId: variants.colorId })
+    .select({ id: variants.id, type: variants.type, kind: variants.kind, colorId: variants.colorId })
     .from(variants)
     .where(eq(variants.categoryId, categoryId))
   // 每個 category 至少有一個 variant（seed 驗證），查不到即不存在
@@ -122,13 +123,14 @@ interface Identity {
   type: string | null
   colorId: number | null
   variantId: string | null
-  rare: boolean
+  /** type 的 kind（variant 或 type 有值時）；type 未知時為 null */
+  kind: VariantKind | null
 }
 
 /**
  * 依一致性規則整理 type / color / variant（rare 與解鎖的檢查由呼叫端處理）：
  * - variantId 必須屬於該 category，type、color 以 variant 回寫（帶了不一致的值回 422）
- * - 沒有 variantId 時，type 必須是該 category 的非 rare type（遊戲中沒有稀有盆）；
+ * - 沒有 variantId 時，type 必須是該 category 的 normal 或 event type（遊戲中沒有稀有盆）；
  *   color 必須是該 category 中存在的顏色，type 也有值時必須是該 type 中存在的顏色
  */
 const resolveIdentity = (
@@ -146,29 +148,34 @@ const resolveIdentity = (
     if (colorId !== null && colorId !== variant.colorId) {
       throw new UnprocessableError(`color does not match variant ${variant.id}`)
     }
-    return { type: variant.type, colorId: variant.colorId, variantId: variant.id, rare: variant.rare }
+    return { type: variant.type, colorId: variant.colorId, variantId: variant.id, kind: variant.kind }
   }
 
-  let candidates = ctx.variants.filter(v => !v.rare)
+  let kind: VariantKind | null = null
   if (fields.type !== null) {
-    candidates = candidates.filter(v => v.type === fields.type)
-    if (!candidates.length) throw new UnprocessableError(`Category ${ctx.id} has no non-rare type ${fields.type}`)
+    const typeVariant = ctx.variants.find(v => v.kind !== 'rare' && v.type === fields.type)
+    if (!typeVariant) throw new UnprocessableError(`Category ${ctx.id} has no normal or event type ${fields.type}`)
+    kind = typeVariant.kind
   }
   if (colorId !== null && !ctx.variants.some(v => v.colorId === colorId && (fields.type === null || v.type === fields.type))) {
     throw new UnprocessableError(`Category ${ctx.id} has no ${fields.color} variant${fields.type === null ? '' : ` of type ${fields.type}`}`)
   }
-  return { type: fields.type, colorId, variantId: null, rare: false }
+  return { type: fields.type, colorId, variantId: null, kind }
 }
+
+const eventSproutError = () => new UnprocessableError('Event type has no sprout stage')
 
 /**
  * 依一致性規則檢查並整理寫入的欄位（以寫入後的最終狀態判斷）：
  * - type / color / variant 見 resolveIdentity
  * - status = decor 時必須有 variantId
+ * - event type 沒有苗階段，status 不可為 sprout
  * - category 未解鎖時不可寫入 rare variant（409）
  */
 const normalize = (ctx: CategoryContext, fields: PikminFields) => {
   const identity = resolveIdentity(ctx, fields)
-  if (identity.rare && !ctx.unlocked) throw new CategoryLockedError(ctx.id)
+  if (identity.kind === 'event' && fields.status === 'sprout') throw eventSproutError()
+  if (identity.kind === 'rare' && !ctx.unlocked) throw new CategoryLockedError(ctx.id)
 
   if (fields.status === 'decor' && fields.variantId === null) {
     throw new UnprocessableError('variantId is required when status is decor')
@@ -189,7 +196,7 @@ const normalize = (ctx: CategoryContext, fields: PikminFields) => {
 
 /**
  * 寫入後判定解鎖與鎖回，回傳該 category 是否為鎖定：
- * - 已解鎖，且某個非 rare variant 由已取得變成未取得 → 鎖回；但仍有 rare pikmin 時拒絕（409）
+ * - 已解鎖，且某個 normal variant 由已取得變成未取得 → 鎖回；但仍有 rare pikmin 時拒絕（409）
  * - 未解鎖，且 category 已完成 → 解鎖
  * - 其他情況不改變（野放、遊戲更新新增 variant 等）
  */
@@ -211,7 +218,7 @@ const settleUnlock = async (
         eq(pikmins.userId, userId),
         eq(pikmins.categoryId, ctx.id),
         isNull(pikmins.deletedAt),
-        eq(variants.rare, true)
+        eq(variants.kind, 'rare')
       ))
       .orderBy(asc(pikmins.id))
     if (rare.length) throw new RarePikminsExistError(ctx.id, rare.map(r => r.id))
@@ -318,7 +325,7 @@ export const deletePikmin = async (tx: Tx, userId: string, id: string): Promise<
  * POST /api/pikmins/batch：以目標數量新增（「我現在有幾隻」）。
  * 以 key (categoryId, type, color, variantId) 計算目前的庫存（未刪除、未野放），
  * 各 status 建立 `目標 − 目前` 隻，為負時當成 0；因此重送是安全的。
- * rare 以寫入前的解鎖狀態檢查；新增不會造成鎖回，寫入後只判定解鎖。
+ * rare 以寫入前的解鎖狀態檢查；新增不會造成鎖回，寫入後只判定解鎖（只看 normal，event 不影響）。
  */
 export const createPikminsBatch = async (
   tx: Tx,
@@ -332,7 +339,7 @@ export const createPikminsBatch = async (
     contexts.set(categoryId, await loadCategory(tx, userId, categoryId))
   }
 
-  const keyOf = (categoryId: string, i: Omit<Identity, 'rare'>) =>
+  const keyOf = (categoryId: string, i: Omit<Identity, 'kind'>) =>
     JSON.stringify([categoryId, i.type, i.colorId, i.variantId])
 
   // 以回寫後的值比較 key（例如一筆只帶 variantId、另一筆帶了相同的 type + color + variantId）
@@ -374,7 +381,8 @@ export const createPikminsBatch = async (
     for (const status of PIKMIN_STATUSES) {
       const n = Math.max(0, item[status] - (current.get(`${key}:${status}`) ?? 0))
       if (n === 0) continue
-      if (identity.rare && !ctx.unlocked) throw new CategoryLockedError(ctx.id)
+      if (identity.kind === 'event' && status === 'sprout') throw eventSproutError()
+      if (identity.kind === 'rare' && !ctx.unlocked) throw new CategoryLockedError(ctx.id)
       for (let k = 0; k < n; k++) {
         values.push({
           id: crypto.randomUUID(),

@@ -334,7 +334,7 @@
       "metaSortKey": 13,
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"id\": \"{{ _.pikmin_id_rainy }}\",\n  \"categoryId\": \"weather-rainy\",\n  \"color\": \"blue\",\n  \"status\": \"pot\",\n  \"foundAt\": \"{% now 'iso-8601', '' %}\"\n}"
+        "text": "{\n  \"id\": \"{{ _.pikmin_id_rainy }}\",\n  \"categoryId\": \"rainy-day\",\n  \"color\": \"blue\",\n  \"status\": \"pot\",\n  \"foundAt\": \"{% now 'iso-8601', '' %}\"\n}"
       },
       "parameters": [],
       "authentication": {}
@@ -360,7 +360,7 @@
       "metaSortKey": 14,
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"variantId\": \"weather-rainy-default-blue-2\",\n  \"status\": \"decor\",\n  \"foundAt\": \"{% now 'iso-8601', '' %}\"\n}"
+        "text": "{\n  \"variantId\": \"rainy-day-leaf-hat-blue-2\",\n  \"status\": \"decor\",\n  \"foundAt\": \"{% now 'iso-8601', '' %}\"\n}"
       },
       "parameters": [],
       "authentication": {}
@@ -438,7 +438,7 @@
       "metaSortKey": 15.2,
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"items\": [\n    {\n      \"categoryId\": \"electronics\",\n      \"type\": \"battery\",\n      \"color\": \"yellow\",\n      \"variantId\": null,\n      \"pot\": 2,\n      \"sprout\": 1,\n      \"decor\": 0\n    }\n  ]\n}"
+        "text": "{\n  \"items\": [\n    {\n      \"categoryId\": \"appliances-store\",\n      \"type\": \"battery\",\n      \"color\": \"yellow\",\n      \"variantId\": null,\n      \"pot\": 2,\n      \"sprout\": 1,\n      \"decor\": 0\n    }\n  ]\n}"
       },
       "parameters": [],
       "authentication": {}
@@ -537,7 +537,7 @@
       "metaSortKey": 19,
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"id\": \"{% uuid 'v4' %}\",\n  \"categoryId\": \"forest\",\n  \"variantId\": \"forest-rare-acorn-red\",\n  \"status\": \"pot\",\n  \"foundAt\": \"{% now 'iso-8601', '' %}\"\n}"
+        "text": "{\n  \"id\": \"{% uuid 'v4' %}\",\n  \"categoryId\": \"forest\",\n  \"variantId\": \"forest-acorn-rare-red\",\n  \"status\": \"pot\",\n  \"foundAt\": \"{% now 'iso-8601', '' %}\"\n}"
       },
       "parameters": [],
       "authentication": {}
@@ -563,7 +563,7 @@
       "metaSortKey": 20,
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"id\": \"{% uuid 'v4' %}\",\n  \"categoryId\": \"sushi\",\n  \"variantId\": \"forest-acorn-red\",\n  \"status\": \"pot\",\n  \"foundAt\": \"{% now 'iso-8601', '' %}\"\n}"
+        "text": "{\n  \"id\": \"{% uuid 'v4' %}\",\n  \"categoryId\": \"sushi-restaurant\",\n  \"variantId\": \"forest-acorn-red\",\n  \"status\": \"pot\",\n  \"foundAt\": \"{% now 'iso-8601', '' %}\"\n}"
       },
       "parameters": [],
       "authentication": {}
@@ -615,7 +615,7 @@
       "metaSortKey": 22,
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"id\": \"{% uuid 'v4' %}\",\n  \"categoryId\": \"sushi\",\n  \"color\": \"ice\",\n  \"status\": \"pot\",\n  \"foundAt\": \"{% now 'iso-8601', '' %}\"\n}"
+        "text": "{\n  \"id\": \"{% uuid 'v4' %}\",\n  \"categoryId\": \"sushi-restaurant\",\n  \"color\": \"ice\",\n  \"status\": \"pot\",\n  \"foundAt\": \"{% now 'iso-8601', '' %}\"\n}"
       },
       "parameters": [],
       "authentication": {}
@@ -641,7 +641,7 @@
       "metaSortKey": 23,
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"id\": \"{% uuid 'v4' %}\",\n  \"categoryId\": \"academy\",\n  \"color\": \"red\",\n  \"status\": \"decor\",\n  \"foundAt\": \"{% now 'iso-8601', '' %}\"\n}"
+        "text": "{\n  \"id\": \"{% uuid 'v4' %}\",\n  \"categoryId\": \"university-college\",\n  \"color\": \"red\",\n  \"status\": \"decor\",\n  \"foundAt\": \"{% now 'iso-8601', '' %}\"\n}"
       },
       "parameters": [],
       "authentication": {}

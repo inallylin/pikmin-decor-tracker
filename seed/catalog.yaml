@@ -1,255 +1,1507 @@
-# 主資料（範例內容，完整資料待補）。規則見 CLAUDE.md「主資料」。
-# - 結構：category（image_url、pot_shows_type）→ types（type、rare 必填）→ variants（color 必填、image_url）；image_url 沒有圖片時寫 ~
+# 主資料。來源：Pikmin Wiki 的 Decor Pikmin 表格（圖片放在 R2：category 為 system/categories/<id>.svg，variant 為 system/decors/<id>.png）。規則見 CLAUDE.md「主資料」。
+# - 結構：category（image_url、pot_shows_type）→ types（type、kind 必填）→ variants（color 必填、image_url）；image_url 沒有圖片時寫 ~
+# - kind：normal（決定完成度）、rare（完成後解鎖）、event（活動限定，不算完成度、不鎖定）；每個 category 至少一個 normal
+# - category id、type 由 wiki 英文名稱轉換（小寫、去重音、去 &，其餘非英數字換成 -）；rare type 為 <名稱>-rare
 # - variant id 自動組成 {categoryId}-{type}-{color}；同一個 type 內同色多款時，第二款起加 -2、-3
 #   （同色款只能加在最後，不可調整彼此的順序）
-# - type 不細分時寫 default；type 是 id 的一部分，一經使用不可改名
+# - type 是 id 的一部分，一經使用不可改名（官方改名時只改前端翻譯）
 # - 顯示文字不寫在這裡，由前端翻譯（category.<id>、type.<categoryId>.<type>、color.<code>）
 # - category id、type 只能用小寫英數字與連字號；id 全域唯一，不可移除、不可搬移（variant 換 category）
-# - pot_shows_type：一般盆上能否看出 type，省略為 true（公園看不出三葉草或四葉草，設 false）
+# - pot_shows_type：一般盆上能否看出 type，省略為 true（公園、神社的盆看不出 type，設 false）
+# - 順序依 wiki 表格（rare 在前）；畫面上的分組順序另依 kind 排列
 # - 本目錄下所有 *.yaml 依檔名排序合併
 
-colors: [red, yellow, blue, purple, white, pink, rock, ice]
+colors: [red, yellow, blue, purple, white, winged, rock, ice]
+
 
 categories:
 
+  # Restaurant
+  - id: restaurant
+    image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/categories/restaurant.svg
+    types:
+      - type: chef-hat-rare            # Chef Hat (Rare)
+        kind: rare
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/restaurant-chef-hat-rare-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/restaurant-chef-hat-rare-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/restaurant-chef-hat-rare-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/restaurant-chef-hat-rare-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/restaurant-chef-hat-rare-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/restaurant-chef-hat-rare-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/restaurant-chef-hat-rare-rock.png
+          - color: ice
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/restaurant-chef-hat-rare-ice.png
+      - type: chef-hat            # Chef Hat
+        kind: normal
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/restaurant-chef-hat-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/restaurant-chef-hat-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/restaurant-chef-hat-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/restaurant-chef-hat-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/restaurant-chef-hat-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/restaurant-chef-hat-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/restaurant-chef-hat-rock.png
+          - color: ice
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/restaurant-chef-hat-ice.png
+
+  # Café
+  - id: cafe
+    image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/categories/cafe.svg
+    types:
+      - type: coffee-cup-rare            # Coffee Cup (Rare)
+        kind: rare
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/cafe-coffee-cup-rare-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/cafe-coffee-cup-rare-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/cafe-coffee-cup-rare-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/cafe-coffee-cup-rare-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/cafe-coffee-cup-rare-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/cafe-coffee-cup-rare-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/cafe-coffee-cup-rare-rock.png
+      - type: coffee-cup            # Coffee Cup
+        kind: normal
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/cafe-coffee-cup-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/cafe-coffee-cup-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/cafe-coffee-cup-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/cafe-coffee-cup-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/cafe-coffee-cup-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/cafe-coffee-cup-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/cafe-coffee-cup-rock.png
+          - color: ice
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/cafe-coffee-cup-ice.png
+
+  # Sweetshop
+  - id: sweetshop
+    image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/categories/sweetshop.svg
+    types:
+      - type: macaron            # Macaron
+        kind: normal
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/sweetshop-macaron-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/sweetshop-macaron-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/sweetshop-macaron-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/sweetshop-macaron-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/sweetshop-macaron-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/sweetshop-macaron-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/sweetshop-macaron-rock.png
+      - type: donut            # Donut
+        kind: normal
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/sweetshop-donut-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/sweetshop-donut-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/sweetshop-donut-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/sweetshop-donut-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/sweetshop-donut-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/sweetshop-donut-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/sweetshop-donut-rock.png
+
+  # Movie Theater
+  - id: movie-theater
+    image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/categories/movie-theater.svg
+    types:
+      - type: popcorn-snack            # Popcorn Snack
+        kind: normal
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/movie-theater-popcorn-snack-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/movie-theater-popcorn-snack-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/movie-theater-popcorn-snack-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/movie-theater-popcorn-snack-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/movie-theater-popcorn-snack-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/movie-theater-popcorn-snack-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/movie-theater-popcorn-snack-rock.png
+
+  # Pharmacy
+  - id: pharmacy
+    image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/categories/pharmacy.svg
+    types:
+      - type: toothbrush-rare            # Toothbrush (Rare)
+        kind: rare
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/pharmacy-toothbrush-rare-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/pharmacy-toothbrush-rare-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/pharmacy-toothbrush-rare-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/pharmacy-toothbrush-rare-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/pharmacy-toothbrush-rare-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/pharmacy-toothbrush-rare-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/pharmacy-toothbrush-rare-rock.png
+          - color: ice
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/pharmacy-toothbrush-rare-ice.png
+      - type: toothbrush            # Toothbrush
+        kind: normal
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/pharmacy-toothbrush-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/pharmacy-toothbrush-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/pharmacy-toothbrush-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/pharmacy-toothbrush-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/pharmacy-toothbrush-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/pharmacy-toothbrush-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/pharmacy-toothbrush-rock.png
+          - color: ice
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/pharmacy-toothbrush-ice.png
+
+  # Zoo
+  - id: zoo
+    image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/categories/zoo.svg
+    types:
+      - type: dandelion            # Dandelion
+        kind: normal
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/zoo-dandelion-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/zoo-dandelion-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/zoo-dandelion-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/zoo-dandelion-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/zoo-dandelion-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/zoo-dandelion-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/zoo-dandelion-rock.png
+
+  # Forest
   - id: forest
-    image_url: ~
+    image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/categories/forest.svg
     types:
-      - type: acorn
-        rare: false
-        variants:
-          - color: red            # forest-acorn-red
-            image_url: ~
-          - color: yellow
-            image_url: ~
-          - color: blue
-            image_url: ~
-          - color: purple
-            image_url: ~
-          - color: white
-            image_url: ~
-          - color: pink
-            image_url: ~
-          - color: rock
-            image_url: ~
-          - color: ice
-            image_url: ~
-      - type: beetle
-        rare: false
+      - type: stag-beetle-rare            # Stag Beetle (Rare)
+        kind: rare
         variants:
           - color: red
-            image_url: ~
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/forest-stag-beetle-rare-red.png
           - color: yellow
-            image_url: ~
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/forest-stag-beetle-rare-yellow.png
           - color: blue
-            image_url: ~
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/forest-stag-beetle-rare-blue.png
           - color: purple
-            image_url: ~
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/forest-stag-beetle-rare-purple.png
           - color: white
-            image_url: ~
-          - color: pink
-            image_url: ~
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/forest-stag-beetle-rare-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/forest-stag-beetle-rare-winged.png
           - color: rock
-            image_url: ~
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/forest-stag-beetle-rare-rock.png
           - color: ice
-            image_url: ~
-      - type: rare-acorn
-        rare: true
-        variants:
-          - color: red            # forest-rare-acorn-red
-            image_url: ~
-          - color: yellow
-            image_url: ~
-          - color: blue
-            image_url: ~
-          - color: purple
-            image_url: ~
-          - color: white
-            image_url: ~
-          - color: pink
-            image_url: ~
-          - color: rock
-            image_url: ~
-          - color: ice
-            image_url: ~
-      - type: rare-beetle
-        rare: true
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/forest-stag-beetle-rare-ice.png
+      - type: acorn-rare            # Acorn (Rare)
+        kind: rare
         variants:
           - color: red
-            image_url: ~
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/forest-acorn-rare-red.png
           - color: yellow
-            image_url: ~
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/forest-acorn-rare-yellow.png
           - color: blue
-            image_url: ~
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/forest-acorn-rare-blue.png
           - color: purple
-            image_url: ~
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/forest-acorn-rare-purple.png
           - color: white
-            image_url: ~
-          - color: pink
-            image_url: ~
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/forest-acorn-rare-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/forest-acorn-rare-winged.png
           - color: rock
-            image_url: ~
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/forest-acorn-rare-rock.png
           - color: ice
-            image_url: ~
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/forest-acorn-rare-ice.png
+      - type: stag-beetle            # Stag Beetle
+        kind: normal
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/forest-stag-beetle-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/forest-stag-beetle-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/forest-stag-beetle-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/forest-stag-beetle-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/forest-stag-beetle-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/forest-stag-beetle-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/forest-stag-beetle-rock.png
+          - color: ice
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/forest-stag-beetle-ice.png
+      - type: acorn            # Acorn
+        kind: normal
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/forest-acorn-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/forest-acorn-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/forest-acorn-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/forest-acorn-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/forest-acorn-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/forest-acorn-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/forest-acorn-rock.png
+          - color: ice
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/forest-acorn-ice.png
 
-  # 完成後只有 rare-baguette；rare-pastry 遊戲尚未推出，推出後在此新增。
+  # Waterside
+  - id: waterside
+    image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/categories/waterside.svg
+    types:
+      - type: fishing-lure-rare            # Fishing Lure (Rare)
+        kind: rare
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/waterside-fishing-lure-rare-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/waterside-fishing-lure-rare-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/waterside-fishing-lure-rare-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/waterside-fishing-lure-rare-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/waterside-fishing-lure-rare-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/waterside-fishing-lure-rare-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/waterside-fishing-lure-rare-rock.png
+      - type: fishing-lure            # Fishing Lure
+        kind: normal
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/waterside-fishing-lure-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/waterside-fishing-lure-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/waterside-fishing-lure-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/waterside-fishing-lure-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/waterside-fishing-lure-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/waterside-fishing-lure-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/waterside-fishing-lure-rock.png
+
+  # Post Office
+  - id: post-office
+    image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/categories/post-office.svg
+    types:
+      - type: stamp            # Stamp
+        kind: normal
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/post-office-stamp-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/post-office-stamp-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/post-office-stamp-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/post-office-stamp-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/post-office-stamp-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/post-office-stamp-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/post-office-stamp-rock.png
+
+  # Art Gallery
+  - id: art-gallery
+    image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/categories/art-gallery.svg
+    types:
+      - type: picture-frame            # Picture Frame
+        kind: normal
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/art-gallery-picture-frame-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/art-gallery-picture-frame-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/art-gallery-picture-frame-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/art-gallery-picture-frame-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/art-gallery-picture-frame-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/art-gallery-picture-frame-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/art-gallery-picture-frame-rock.png
+
+  # Airport
+  - id: airport
+    image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/categories/airport.svg
+    types:
+      - type: toy-airplane            # Toy Airplane
+        kind: normal
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/airport-toy-airplane-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/airport-toy-airplane-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/airport-toy-airplane-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/airport-toy-airplane-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/airport-toy-airplane-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/airport-toy-airplane-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/airport-toy-airplane-rock.png
+      - type: luggage-tag            # Luggage Tag
+        kind: normal
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/airport-luggage-tag-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/airport-luggage-tag-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/airport-luggage-tag-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/airport-luggage-tag-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/airport-luggage-tag-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/airport-luggage-tag-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/airport-luggage-tag-rock.png
+          - color: ice
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/airport-luggage-tag-ice.png
+
+  # Station
+  - id: station
+    image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/categories/station.svg
+    types:
+      - type: ticket-rare            # Ticket (Rare)
+        kind: rare
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/station-ticket-rare-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/station-ticket-rare-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/station-ticket-rare-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/station-ticket-rare-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/station-ticket-rare-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/station-ticket-rare-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/station-ticket-rare-rock.png
+          - color: ice
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/station-ticket-rare-ice.png
+      - type: paper-train            # Paper Train
+        kind: normal
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/station-paper-train-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/station-paper-train-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/station-paper-train-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/station-paper-train-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/station-paper-train-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/station-paper-train-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/station-paper-train-rock.png
+      - type: ticket            # Ticket
+        kind: normal
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/station-ticket-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/station-ticket-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/station-ticket-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/station-ticket-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/station-ticket-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/station-ticket-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/station-ticket-rock.png
+          - color: ice
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/station-ticket-ice.png
+      - type: gold-ticket            # Gold Ticket
+        kind: event
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/station-gold-ticket-red.png
+
+  # Beach
+  - id: beach
+    image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/categories/beach.svg
+    types:
+      - type: shell            # Shell
+        kind: normal
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/beach-shell-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/beach-shell-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/beach-shell-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/beach-shell-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/beach-shell-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/beach-shell-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/beach-shell-rock.png
+
+  # Burger Place
+  - id: burger-place
+    image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/categories/burger-place.svg
+    types:
+      - type: burger            # Burger
+        kind: normal
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/burger-place-burger-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/burger-place-burger-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/burger-place-burger-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/burger-place-burger-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/burger-place-burger-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/burger-place-burger-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/burger-place-burger-rock.png
+
+  # Corner Store
+  - id: corner-store
+    image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/categories/corner-store.svg
+    types:
+      - type: bottle-cap            # Bottle Cap
+        kind: normal
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/corner-store-bottle-cap-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/corner-store-bottle-cap-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/corner-store-bottle-cap-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/corner-store-bottle-cap-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/corner-store-bottle-cap-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/corner-store-bottle-cap-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/corner-store-bottle-cap-rock.png
+      - type: snack            # Snack
+        kind: normal
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/corner-store-snack-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/corner-store-snack-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/corner-store-snack-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/corner-store-snack-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/corner-store-snack-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/corner-store-snack-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/corner-store-snack-rock.png
+
+  # Supermarket
+  - id: supermarket
+    image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/categories/supermarket.svg
+    types:
+      - type: banana-rare            # Banana (Rare)
+        kind: rare
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/supermarket-banana-rare-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/supermarket-banana-rare-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/supermarket-banana-rare-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/supermarket-banana-rare-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/supermarket-banana-rare-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/supermarket-banana-rare-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/supermarket-banana-rare-rock.png
+      - type: mushroom            # Mushroom
+        kind: normal
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/supermarket-mushroom-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/supermarket-mushroom-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/supermarket-mushroom-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/supermarket-mushroom-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/supermarket-mushroom-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/supermarket-mushroom-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/supermarket-mushroom-rock.png
+      - type: banana            # Banana
+        kind: normal
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/supermarket-banana-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/supermarket-banana-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/supermarket-banana-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/supermarket-banana-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/supermarket-banana-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/supermarket-banana-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/supermarket-banana-rock.png
+
+  # Bakery
   - id: bakery
-    image_url: ~
+    image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/categories/bakery.svg
     types:
-      - type: baguette
-        rare: false
-        variants:
-          - color: red            # bakery-baguette-red
-            image_url: ~
-          - color: yellow
-            image_url: ~
-          - color: blue
-            image_url: ~
-          - color: purple
-            image_url: ~
-          - color: white
-            image_url: ~
-          - color: pink
-            image_url: ~
-          - color: rock
-            image_url: ~
-          - color: ice
-            image_url: ~
-      - type: pastry
-        rare: false
+      - type: baguette-rare            # Baguette (Rare)
+        kind: rare
         variants:
           - color: red
-            image_url: ~
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/bakery-baguette-rare-red.png
           - color: yellow
-            image_url: ~
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/bakery-baguette-rare-yellow.png
           - color: blue
-            image_url: ~
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/bakery-baguette-rare-blue.png
           - color: purple
-            image_url: ~
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/bakery-baguette-rare-purple.png
           - color: white
-            image_url: ~
-          - color: pink
-            image_url: ~
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/bakery-baguette-rare-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/bakery-baguette-rare-winged.png
           - color: rock
-            image_url: ~
-          - color: ice
-            image_url: ~
-      - type: rare-baguette
-        rare: true
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/bakery-baguette-rare-rock.png
+      - type: baguette            # Baguette
+        kind: normal
         variants:
           - color: red
-            image_url: ~
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/bakery-baguette-red.png
           - color: yellow
-            image_url: ~
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/bakery-baguette-yellow.png
           - color: blue
-            image_url: ~
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/bakery-baguette-blue.png
           - color: purple
-            image_url: ~
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/bakery-baguette-purple.png
           - color: white
-            image_url: ~
-          - color: pink
-            image_url: ~
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/bakery-baguette-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/bakery-baguette-winged.png
           - color: rock
-            image_url: ~
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/bakery-baguette-rock.png
           - color: ice
-            image_url: ~
-
-  # 不細分：default。七色，缺 ice。
-  - id: sushi
-    image_url: ~
-    types:
-      - type: default
-        rare: false
-        variants:
-          - color: red            # sushi-default-red
-            image_url: ~
-          - color: yellow
-            image_url: ~
-          - color: blue
-            image_url: ~
-          - color: purple
-            image_url: ~
-          - color: white
-            image_url: ~
-          - color: pink
-            image_url: ~
-          - color: rock
-            image_url: ~
-
-  - id: academy
-    image_url: ~
-    types:
-      - type: default
-        rare: false
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/bakery-baguette-ice.png
+      - type: pastry            # Pastry
+        kind: normal
         variants:
           - color: red
-            image_url: ~
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/bakery-pastry-red.png
           - color: yellow
-            image_url: ~
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/bakery-pastry-yellow.png
           - color: blue
-            image_url: ~
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/bakery-pastry-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/bakery-pastry-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/bakery-pastry-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/bakery-pastry-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/bakery-pastry-rock.png
+          - color: ice
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/bakery-pastry-ice.png
 
-  # 三款都是藍色：同色序號依出現順序。
-  - id: weather-rainy
-    image_url: ~
+  # Hair Salon
+  - id: hair-salon
+    image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/categories/hair-salon.svg
     types:
-      - type: default
-        rare: false
+      - type: scissors-rare            # Scissors (Rare)
+        kind: rare
         variants:
-          - color: blue           # weather-rainy-default-blue
-            image_url: ~
-          - color: blue           # weather-rainy-default-blue-2
-            # FIXME: 暫時作為範例，未來改成自己的 host url
-            image_url: https://pikmin.wiki.gallery/images/thumb/3/3e/Decor_Blue_Leaf_Hat_2.png/93px-Decor_Blue_Leaf_Hat_2.png
-          - color: blue           # weather-rainy-default-blue-3
-            image_url: ~
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/hair-salon-scissors-rare-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/hair-salon-scissors-rare-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/hair-salon-scissors-rare-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/hair-salon-scissors-rare-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/hair-salon-scissors-rare-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/hair-salon-scissors-rare-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/hair-salon-scissors-rare-rock.png
+      - type: scissors            # Scissors
+        kind: normal
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/hair-salon-scissors-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/hair-salon-scissors-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/hair-salon-scissors-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/hair-salon-scissors-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/hair-salon-scissors-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/hair-salon-scissors-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/hair-salon-scissors-rock.png
 
-  - id: electronics
-    image_url: ~
+  # Clothes Store
+  - id: clothes-store
+    image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/categories/clothes-store.svg
     types:
-      - type: battery
-        rare: false
+      - type: hair-tie            # Hair Tie
+        kind: normal
         variants:
-          - color: yellow         # electronics-battery-yellow
-            image_url: ~
-          - color: yellow         # electronics-battery-yellow-2
-            image_url: ~
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/clothes-store-hair-tie-red.png
           - color: yellow
-            image_url: ~
-          - color: yellow
-            image_url: ~
-          - color: yellow
-            image_url: ~
-          - color: yellow         # electronics-battery-yellow-6
-            image_url: ~
-      - type: fairy-lights
-        rare: false
-        variants:
-          - color: yellow         # electronics-fairy-lights-yellow
-            image_url: ~
-          - color: yellow         # electronics-fairy-lights-yellow-2
-            image_url: ~
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/clothes-store-hair-tie-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/clothes-store-hair-tie-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/clothes-store-hair-tie-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/clothes-store-hair-tie-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/clothes-store-hair-tie-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/clothes-store-hair-tie-rock.png
 
-  # 盆上看不出是三葉草還是四葉草，要到裝飾才知道。
+  # Park
   - id: park
-    image_url: ~
+    image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/categories/park.svg
     pot_shows_type: false
     types:
-      - type: clover
-        rare: false
+      - type: clover-rare            # Clover (Rare)
+        kind: rare
         variants:
-          - color: red            # park-clover-red
-            image_url: ~
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/park-clover-rare-red.png
           - color: yellow
-            image_url: ~
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/park-clover-rare-yellow.png
           - color: blue
-            image_url: ~
-      - type: four-leaf-clover
-        rare: false
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/park-clover-rare-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/park-clover-rare-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/park-clover-rare-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/park-clover-rare-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/park-clover-rare-rock.png
+          - color: ice
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/park-clover-rare-ice.png
+      - type: four-leaf-clover-rare            # Four-Leaf Clover (Rare)
+        kind: rare
         variants:
-          - color: red            # park-four-leaf-clover-red
-            image_url: ~
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/park-four-leaf-clover-rare-red.png
           - color: yellow
-            image_url: ~
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/park-four-leaf-clover-rare-yellow.png
           - color: blue
-            image_url: ~
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/park-four-leaf-clover-rare-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/park-four-leaf-clover-rare-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/park-four-leaf-clover-rare-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/park-four-leaf-clover-rare-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/park-four-leaf-clover-rare-rock.png
+          - color: ice
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/park-four-leaf-clover-rare-ice.png
+      - type: clover            # Clover
+        kind: normal
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/park-clover-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/park-clover-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/park-clover-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/park-clover-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/park-clover-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/park-clover-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/park-clover-rock.png
+          - color: ice
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/park-clover-ice.png
+      - type: four-leaf-clover            # Four-Leaf Clover
+        kind: normal
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/park-four-leaf-clover-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/park-four-leaf-clover-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/park-four-leaf-clover-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/park-four-leaf-clover-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/park-four-leaf-clover-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/park-four-leaf-clover-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/park-four-leaf-clover-rock.png
+          - color: ice
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/park-four-leaf-clover-ice.png
+
+  # Library & Bookstore
+  - id: library-bookstore
+    image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/categories/library-bookstore.svg
+    types:
+      - type: tiny-book            # Tiny Book
+        kind: normal
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/library-bookstore-tiny-book-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/library-bookstore-tiny-book-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/library-bookstore-tiny-book-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/library-bookstore-tiny-book-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/library-bookstore-tiny-book-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/library-bookstore-tiny-book-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/library-bookstore-tiny-book-rock.png
+
+  # Roadside
+  - id: roadside
+    image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/categories/roadside.svg
+    types:
+      - type: coin-rare            # Coin (Rare)
+        kind: rare
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/roadside-coin-rare-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/roadside-coin-rare-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/roadside-coin-rare-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/roadside-coin-rare-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/roadside-coin-rare-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/roadside-coin-rare-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/roadside-coin-rare-rock.png
+          - color: ice
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/roadside-coin-rare-ice.png
+      - type: sticker            # Sticker
+        kind: normal
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/roadside-sticker-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/roadside-sticker-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/roadside-sticker-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/roadside-sticker-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/roadside-sticker-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/roadside-sticker-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/roadside-sticker-rock.png
+          - color: ice
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/roadside-sticker-ice.png
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/roadside-sticker-red-2.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/roadside-sticker-yellow-2.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/roadside-sticker-blue-2.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/roadside-sticker-purple-2.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/roadside-sticker-white-2.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/roadside-sticker-winged-2.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/roadside-sticker-rock-2.png
+          - color: ice
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/roadside-sticker-ice-2.png
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/roadside-sticker-red-3.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/roadside-sticker-yellow-3.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/roadside-sticker-blue-3.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/roadside-sticker-purple-3.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/roadside-sticker-white-3.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/roadside-sticker-winged-3.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/roadside-sticker-rock-3.png
+          - color: ice
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/roadside-sticker-ice-3.png
+      - type: coin            # Coin
+        kind: normal
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/roadside-coin-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/roadside-coin-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/roadside-coin-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/roadside-coin-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/roadside-coin-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/roadside-coin-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/roadside-coin-rock.png
+          - color: ice
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/roadside-coin-ice.png
+
+  # Sushi Restaurant
+  - id: sushi-restaurant
+    image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/categories/sushi-restaurant.svg
+    types:
+      - type: sushi            # Sushi
+        kind: normal
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/sushi-restaurant-sushi-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/sushi-restaurant-sushi-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/sushi-restaurant-sushi-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/sushi-restaurant-sushi-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/sushi-restaurant-sushi-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/sushi-restaurant-sushi-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/sushi-restaurant-sushi-rock.png
+
+  # Mountain
+  - id: mountain
+    image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/categories/mountain.svg
+    types:
+      - type: mountain-pin-badge            # Mountain Pin Badge
+        kind: normal
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/mountain-mountain-pin-badge-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/mountain-mountain-pin-badge-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/mountain-mountain-pin-badge-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/mountain-mountain-pin-badge-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/mountain-mountain-pin-badge-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/mountain-mountain-pin-badge-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/mountain-mountain-pin-badge-rock.png
+
+  # Stadium
+  - id: stadium
+    image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/categories/stadium.svg
+    types:
+      - type: ball-keychain-rare            # Ball Keychain (Rare)
+        kind: rare
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/stadium-ball-keychain-rare-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/stadium-ball-keychain-rare-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/stadium-ball-keychain-rare-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/stadium-ball-keychain-rare-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/stadium-ball-keychain-rare-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/stadium-ball-keychain-rare-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/stadium-ball-keychain-rare-rock.png
+          - color: ice
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/stadium-ball-keychain-rare-ice.png
+      - type: ball-keychain            # Ball Keychain
+        kind: normal
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/stadium-ball-keychain-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/stadium-ball-keychain-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/stadium-ball-keychain-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/stadium-ball-keychain-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/stadium-ball-keychain-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/stadium-ball-keychain-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/stadium-ball-keychain-rock.png
+          - color: ice
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/stadium-ball-keychain-ice.png
+
+  # Rainy Day
+  - id: rainy-day
+    image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/categories/rainy-day.svg
+    types:
+      - type: leaf-hat            # Leaf Hat
+        kind: normal
+        variants:
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/rainy-day-leaf-hat-blue.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/rainy-day-leaf-hat-blue-2.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/rainy-day-leaf-hat-blue-3.png
+
+  # Snowy Day
+  - id: snowy-day
+    image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/categories/snowy-day.svg
+    types:
+      - type: snow            # Snow
+        kind: normal
+        variants:
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/snowy-day-snow-blue.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/snowy-day-snow-white.png
+          - color: ice
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/snowy-day-snow-ice.png
+
+  # Theme Park
+  - id: theme-park
+    image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/categories/theme-park.svg
+    types:
+      - type: theme-park-ticket            # Theme Park Ticket
+        kind: normal
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/theme-park-theme-park-ticket-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/theme-park-theme-park-ticket-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/theme-park-theme-park-ticket-blue.png
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/theme-park-theme-park-ticket-red-2.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/theme-park-theme-park-ticket-yellow-2.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/theme-park-theme-park-ticket-blue-2.png
+
+  # Bus Stop
+  - id: bus-stop
+    image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/categories/bus-stop.svg
+    types:
+      - type: bus-papercraft            # Bus Papercraft
+        kind: normal
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/bus-stop-bus-papercraft-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/bus-stop-bus-papercraft-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/bus-stop-bus-papercraft-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/bus-stop-bus-papercraft-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/bus-stop-bus-papercraft-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/bus-stop-bus-papercraft-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/bus-stop-bus-papercraft-rock.png
+
+  # Italian Restaurant
+  - id: italian-restaurant
+    image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/categories/italian-restaurant.svg
+    types:
+      - type: pizza            # Pizza
+        kind: normal
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/italian-restaurant-pizza-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/italian-restaurant-pizza-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/italian-restaurant-pizza-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/italian-restaurant-pizza-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/italian-restaurant-pizza-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/italian-restaurant-pizza-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/italian-restaurant-pizza-rock.png
+      - type: pasta            # Pasta
+        kind: normal
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/italian-restaurant-pasta-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/italian-restaurant-pasta-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/italian-restaurant-pasta-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/italian-restaurant-pasta-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/italian-restaurant-pasta-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/italian-restaurant-pasta-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/italian-restaurant-pasta-rock.png
+
+  # Ramen Restaurant
+  - id: ramen-restaurant
+    image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/categories/ramen-restaurant.svg
+    types:
+      - type: ramen-keychain            # Ramen Keychain
+        kind: normal
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/ramen-restaurant-ramen-keychain-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/ramen-restaurant-ramen-keychain-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/ramen-restaurant-ramen-keychain-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/ramen-restaurant-ramen-keychain-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/ramen-restaurant-ramen-keychain-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/ramen-restaurant-ramen-keychain-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/ramen-restaurant-ramen-keychain-rock.png
+
+  # Bridge
+  - id: bridge
+    image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/categories/bridge.svg
+    types:
+      - type: bridge-pin-badge            # Bridge Pin Badge
+        kind: normal
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/bridge-bridge-pin-badge-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/bridge-bridge-pin-badge-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/bridge-bridge-pin-badge-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/bridge-bridge-pin-badge-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/bridge-bridge-pin-badge-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/bridge-bridge-pin-badge-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/bridge-bridge-pin-badge-rock.png
+
+  # Hotel
+  - id: hotel
+    image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/categories/hotel.svg
+    types:
+      - type: hotel-amenities            # Hotel Amenities
+        kind: normal
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/hotel-hotel-amenities-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/hotel-hotel-amenities-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/hotel-hotel-amenities-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/hotel-hotel-amenities-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/hotel-hotel-amenities-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/hotel-hotel-amenities-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/hotel-hotel-amenities-rock.png
+
+  # Makeup Store
+  - id: makeup-store
+    image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/categories/makeup-store.svg
+    types:
+      - type: makeup            # Makeup
+        kind: normal
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/makeup-store-makeup-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/makeup-store-makeup-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/makeup-store-makeup-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/makeup-store-makeup-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/makeup-store-makeup-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/makeup-store-makeup-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/makeup-store-makeup-rock.png
+
+  # Shrine & Temple
+  - id: shrine-temple
+    image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/categories/shrine-temple.svg
+    pot_shows_type: false
+    types:
+      - type: fortune-very-lucky            # Fortune (Very Lucky)
+        kind: normal
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/shrine-temple-fortune-very-lucky-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/shrine-temple-fortune-very-lucky-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/shrine-temple-fortune-very-lucky-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/shrine-temple-fortune-very-lucky-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/shrine-temple-fortune-very-lucky-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/shrine-temple-fortune-very-lucky-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/shrine-temple-fortune-very-lucky-rock.png
+      - type: fortune-lucky            # Fortune (Lucky)
+        kind: normal
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/shrine-temple-fortune-lucky-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/shrine-temple-fortune-lucky-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/shrine-temple-fortune-lucky-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/shrine-temple-fortune-lucky-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/shrine-temple-fortune-lucky-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/shrine-temple-fortune-lucky-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/shrine-temple-fortune-lucky-rock.png
+      - type: fortune-pretty-lucky            # Fortune (Pretty Lucky)
+        kind: normal
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/shrine-temple-fortune-pretty-lucky-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/shrine-temple-fortune-pretty-lucky-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/shrine-temple-fortune-pretty-lucky-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/shrine-temple-fortune-pretty-lucky-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/shrine-temple-fortune-pretty-lucky-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/shrine-temple-fortune-pretty-lucky-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/shrine-temple-fortune-pretty-lucky-rock.png
+      - type: fortune-a-little-lucky            # Fortune (A Little Lucky)
+        kind: normal
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/shrine-temple-fortune-a-little-lucky-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/shrine-temple-fortune-a-little-lucky-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/shrine-temple-fortune-a-little-lucky-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/shrine-temple-fortune-a-little-lucky-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/shrine-temple-fortune-a-little-lucky-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/shrine-temple-fortune-a-little-lucky-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/shrine-temple-fortune-a-little-lucky-rock.png
+      - type: fortune-future-luck            # Fortune (Future Luck)
+        kind: normal
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/shrine-temple-fortune-future-luck-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/shrine-temple-fortune-future-luck-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/shrine-temple-fortune-future-luck-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/shrine-temple-fortune-future-luck-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/shrine-temple-fortune-future-luck-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/shrine-temple-fortune-future-luck-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/shrine-temple-fortune-future-luck-rock.png
+
+  # Appliances Store
+  - id: appliances-store
+    image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/categories/appliances-store.svg
+    types:
+      - type: battery            # Battery
+        kind: normal
+        variants:
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/appliances-store-battery-yellow.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/appliances-store-battery-yellow-2.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/appliances-store-battery-yellow-3.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/appliances-store-battery-yellow-4.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/appliances-store-battery-yellow-5.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/appliances-store-battery-yellow-6.png
+      - type: fairy-lights            # Fairy Lights
+        kind: normal
+        variants:
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/appliances-store-fairy-lights-yellow.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/appliances-store-fairy-lights-yellow-2.png
+
+  # Curry Restaurant
+  - id: curry-restaurant
+    image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/categories/curry-restaurant.svg
+    types:
+      - type: curry-bowl            # Curry Bowl
+        kind: normal
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/curry-restaurant-curry-bowl-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/curry-restaurant-curry-bowl-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/curry-restaurant-curry-bowl-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/curry-restaurant-curry-bowl-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/curry-restaurant-curry-bowl-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/curry-restaurant-curry-bowl-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/curry-restaurant-curry-bowl-rock.png
+
+  # DIY Store
+  - id: diy-store
+    image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/categories/diy-store.svg
+    types:
+      - type: tool            # Tool
+        kind: normal
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/diy-store-tool-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/diy-store-tool-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/diy-store-tool-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/diy-store-tool-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/diy-store-tool-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/diy-store-tool-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/diy-store-tool-rock.png
+
+  # University & College
+  - id: university-college
+    image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/categories/university-college.svg
+    types:
+      - type: college-crest-patch            # College Crest Patch
+        kind: normal
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/university-college-college-crest-patch-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/university-college-college-crest-patch-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/university-college-college-crest-patch-blue.png
+
+  # Mexican Restaurant
+  - id: mexican-restaurant
+    image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/categories/mexican-restaurant.svg
+    types:
+      - type: taco            # Taco
+        kind: normal
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/mexican-restaurant-taco-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/mexican-restaurant-taco-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/mexican-restaurant-taco-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/mexican-restaurant-taco-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/mexican-restaurant-taco-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/mexican-restaurant-taco-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/mexican-restaurant-taco-rock.png
+
+  # Laundromats & Dry Cleaners
+  - id: laundromats-dry-cleaners
+    image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/categories/laundromats-dry-cleaners.svg
+    types:
+      - type: laundry-item            # Laundry Item
+        kind: normal
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/laundromats-dry-cleaners-laundry-item-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/laundromats-dry-cleaners-laundry-item-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/laundromats-dry-cleaners-laundry-item-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/laundromats-dry-cleaners-laundry-item-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/laundromats-dry-cleaners-laundry-item-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/laundromats-dry-cleaners-laundry-item-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/laundromats-dry-cleaners-laundry-item-rock.png
+
+  # Korean Restaurant
+  - id: korean-restaurant
+    image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/categories/korean-restaurant.svg
+    types:
+      - type: kimchi            # Kimchi
+        kind: normal
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/korean-restaurant-kimchi-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/korean-restaurant-kimchi-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/korean-restaurant-kimchi-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/korean-restaurant-kimchi-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/korean-restaurant-kimchi-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/korean-restaurant-kimchi-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/korean-restaurant-kimchi-rock.png
+          - color: ice
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/korean-restaurant-kimchi-ice.png
+
+  # Stationery Store
+  - id: stationery-store
+    image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/categories/stationery-store.svg
+    types:
+      - type: stationery            # Stationery
+        kind: normal
+        variants:
+          - color: red
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/stationery-store-stationery-red.png
+          - color: yellow
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/stationery-store-stationery-yellow.png
+          - color: blue
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/stationery-store-stationery-blue.png
+          - color: purple
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/stationery-store-stationery-purple.png
+          - color: white
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/stationery-store-stationery-white.png
+          - color: winged
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/stationery-store-stationery-winged.png
+          - color: rock
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/stationery-store-stationery-rock.png
+          - color: ice
+            image_url: https://pub-7efa7258bd43437aaa07e7763c9c9562.r2.dev/system/decors/stationery-store-stationery-ice.png

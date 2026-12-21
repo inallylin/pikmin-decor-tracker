@@ -2,7 +2,7 @@
 import PikminSummary from '@/components/PikminSummary.vue'
 import { computed } from 'vue'
 import { colorRows } from '@/lib/variantGroups'
-import type { CategoryVariant, StatusCounts } from '@pikmin/shared'
+import type { CategoryVariant, PikminStatus, StatusCounts } from '@pikmin/shared'
 
 // =================
 //
@@ -13,6 +13,15 @@ const props = defineProps<{
   variants: CategoryVariant[]
   countsByVariant: ReadonlyMap<string, StatusCounts>
   locked?: boolean
+  /** 各 variant 可點 icon 新增的 status */
+  creatableByVariant?: ReadonlyMap<string, readonly PikminStatus[]>
+  /** 送出中的 variant id */
+  pendingIds?: ReadonlySet<string>
+}>()
+
+const emit = defineEmits<{
+  open: [variant: CategoryVariant]
+  create: [variant: CategoryVariant, status: PikminStatus]
 }>()
 
 // =================
@@ -32,7 +41,11 @@ const rows = computed(() => colorRows(props.variants))
         :key="variant.id"
         :variant="variant"
         :counts="countsByVariant.get(variant.id)"
-        :locked="locked">
+        :locked="locked"
+        :creatable="creatableByVariant?.get(variant.id)"
+        :busy="pendingIds?.has(variant.id)"
+        @open="emit('open', variant)"
+        @create="emit('create', variant, $event)">
       </PikminSummary>
     </div>
   </div>

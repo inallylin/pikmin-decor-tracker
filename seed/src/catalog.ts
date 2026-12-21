@@ -7,7 +7,9 @@ import {
   CatalogIdSchema,
   COLOR_CODES,
   ColorCodeSchema,
-  type ColorCode
+  VARIANT_KINDS,
+  type ColorCode,
+  type VariantKind
 } from '@pikmin/shared'
 
 /** 沒有圖片時寫 ~（YAML 的 null）或省略 */
@@ -21,9 +23,10 @@ const VariantYaml = z.strictObject({
 })
 
 const TypeYaml = z.strictObject({
-  /** 分組 key，也是 variant id 與翻譯 key 的一部分；不細分時寫 default */
+  /** 分組 key（官方名稱），也是 variant id 與翻譯 key 的一部分 */
   type: CatalogIdSchema,
-  rare: z.boolean(),
+  /** normal / rare / event，同一個 type 內的 variant 一致 */
+  kind: z.enum(VARIANT_KINDS),
   variants: z.array(VariantYaml).min(1, '每個 type 至少要有一個 variant')
 })
 
@@ -44,7 +47,7 @@ const CatalogFileYaml = z.strictObject({
 export interface SeedVariant {
   id: string
   type: string
-  rare: boolean
+  kind: VariantKind
   color: ColorCode
   imageUrl: string | null
   sortOrder: number
@@ -124,14 +127,14 @@ export const parseCatalog = (sources: { name: string, content: string }[]): Seed
         variants.push({
           id,
           type: t.type,
-          rare: t.rare,
+          kind: t.kind,
           color: v.color,
           imageUrl: v.image_url ?? null,
           sortOrder: variants.length + 1
         })
       })
     }
-    if (!variants.some(v => !v.rare)) errors.push(`category ${cat.id}: 至少需要一個非 rare 的 type`)
+    if (!variants.some(v => v.kind === 'normal')) errors.push(`category ${cat.id}: 至少需要一個 normal 的 type`)
     return {
       id: cat.id,
       imageUrl: cat.image_url ?? null,

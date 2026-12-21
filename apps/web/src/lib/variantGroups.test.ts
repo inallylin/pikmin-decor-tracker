@@ -1,24 +1,38 @@
 import { describe, expect, it } from 'vitest'
-import type { CategoryVariant, ColorCode } from '@pikmin/shared'
-import { colorRows, groupByType } from '@/lib/variantGroups'
+import type { CategoryVariant, ColorCode, VariantKind } from '@pikmin/shared'
+import { colorRows, groupByType, kindOfType } from '@/lib/variantGroups'
 
-const variant = (id: string, type: string, color: ColorCode, rare = false): CategoryVariant => {
-  return { id, type, rare, color, imageUrl: null }
+const variant = (id: string, type: string, color: ColorCode, kind: VariantKind = 'normal'): CategoryVariant => {
+  return { id, type, kind, color, imageUrl: null }
 }
 
 describe('groupByType', () => {
-  it('依 type 第一次出現的順序分組', () => {
+  it('先依 kind（normal → rare → event），同 kind 內依 type 第一次出現的順序分組', () => {
     const groups = groupByType([
+      variant('e1', 'gold-acorn', 'red', 'event'),
+      variant('rb1', 'stag-beetle-rare', 'red', 'rare'),
+      variant('ra1', 'acorn-rare', 'red', 'rare'),
+      variant('b1', 'stag-beetle', 'red'),
       variant('a1', 'acorn', 'red'),
-      variant('b1', 'beetle', 'red'),
-      variant('a2', 'acorn', 'yellow'),
-      variant('r1', 'rare-acorn', 'red', true)
+      variant('b2', 'stag-beetle', 'yellow')
     ])
-    expect(groups.map(g => [g.type, g.rare, g.variants.map(v => v.id)])).toEqual([
-      ['acorn', false, ['a1', 'a2']],
-      ['beetle', false, ['b1']],
-      ['rare-acorn', true, ['r1']]
+    expect(groups.map(g => [g.type, g.kind, g.variants.map(v => v.id)])).toEqual([
+      ['stag-beetle', 'normal', ['b1', 'b2']],
+      ['acorn', 'normal', ['a1']],
+      ['stag-beetle-rare', 'rare', ['rb1']],
+      ['acorn-rare', 'rare', ['ra1']],
+      ['gold-acorn', 'event', ['e1']]
     ])
+  })
+})
+
+describe('kindOfType', () => {
+  it('回傳 type 的 kind；null 或不存在時為 null', () => {
+    const variants = [variant('a1', 'acorn', 'red'), variant('e1', 'gold-acorn', 'red', 'event')]
+    expect(kindOfType(variants, 'gold-acorn')).toBe('event')
+    expect(kindOfType(variants, 'acorn')).toBe('normal')
+    expect(kindOfType(variants, null)).toBeNull()
+    expect(kindOfType(variants, 'nope')).toBeNull()
   })
 })
 
@@ -48,6 +62,6 @@ describe('colorRows', () => {
   })
 
   it('只有第二行的顏色時只回傳一行', () => {
-    expect(colorRows([{ id: 'pink', color: 'pink' }] as const)).toHaveLength(1)
+    expect(colorRows([{ id: 'winged', color: 'winged' }] as const)).toHaveLength(1)
   })
 })

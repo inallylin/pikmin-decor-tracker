@@ -5,6 +5,7 @@ import {
   NDialogProvider,
   NGlobalStyle,
   NMessageProvider,
+  NNotificationProvider,
   darkTheme,
   dateZhTW,
   useOsTheme,
@@ -21,9 +22,11 @@ const theme = computed(() => (osTheme.value === 'dark' ? darkTheme : null))
   <NConfigProvider :theme="theme" :locale="zhTW" :date-locale="dateZhTW">
     <NGlobalStyle></NGlobalStyle>
     <NMessageProvider>
-      <NDialogProvider>
-        <RouterView></RouterView>
-      </NDialogProvider>
+      <NNotificationProvider>
+        <NDialogProvider>
+          <RouterView></RouterView>
+        </NDialogProvider>
+      </NNotificationProvider>
     </NMessageProvider>
   </NConfigProvider>
 </template>

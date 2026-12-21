@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { COLOR_SWATCHES } from '@/constants/colors'
 import { STATUS_ICONS } from '@/constants/statusIcons'
-import type { CategoryVariant, StatusCounts } from '@pikmin/shared'
+import type { CategoryVariant, PikminStatus, StatusCounts } from '@pikmin/shared'
 
 // =================
 //
@@ -15,6 +15,17 @@ const props = defineProps<{
   counts: StatusCounts | undefined
   /** rare variant 且 category 未解鎖 */
   locked?: boolean
+  /** 可點 icon 新增的 status（見 CLAUDE.md「單筆新增」） */
+  creatable?: readonly PikminStatus[]
+  /** 送出中，icon 全部停用 */
+  busy?: boolean
+}>()
+
+const emit = defineEmits<{
+  /** 點圖片（或色塊）開啟 pikmin 列表 */
+  open: []
+  /** 點 status icon 新增一隻 */
+  create: [status: PikminStatus]
 }>()
 
 // =================
@@ -33,6 +44,10 @@ const swatch = computed(() => COLOR_SWATCHES[props.variant.color])
 
 const showImage = computed(() => !!props.variant.imageUrl && !imageFailed.value)
 
+const isCollected = computed(() => (props.counts?.decor ?? 0) > 0)
+
+const canCreate = (status: PikminStatus) => !props.busy && !!props.creatable?.includes(status)
+
 // =================
 //
 // watch
@@ -50,28 +65,43 @@ watch(() => props.variant.imageUrl, () => {
     :class="{ locked }"
     :style="{ borderColor: swatch.color }"
     :title="variant.id">
-    <img
-      v-if="showImage"
-      class="image"
-      :src="variant.imageUrl ?? undefined"
-      :alt="variant.id"
-      loading="lazy"
-      @error="imageFailed = true">
-    <div
-      v-else
-      class="swatch"
-      :style="{ backgroundColor: swatch.color, color: swatch.textColor }">
-      {{ variant.color }}
-    </div>
+    <button
+      type="button"
+      class="media"
+      :aria-label="`${variant.id} 的 pikmin 列表`"
+      @click="emit('open')">
+      <img
+        v-if="showImage"
+        :class="{
+          image: true,
+          unrevealed: !isCollected
+        }"
+        :src="variant.imageUrl ?? undefined"
+        :alt="variant.id"
+        loading="lazy"
+        @error="imageFailed = true">
+      <div
+        v-else
+        :class="{
+          swatch: true,
+          unrevealed: !isCollected
+        }"
+        :style="{ backgroundColor: swatch.color, color: swatch.textColor }">
+        {{ variant.color }}
+      </div>
+    </button>
     <div class="counts">
-      <span
+      <button
         v-for="{ status, icon } in STATUS_ICONS"
         :key="status"
+        type="button"
         class="count"
-        :title="status">
+        :title="canCreate(status) ? `新增一隻 ${status}` : status"
+        :disabled="!canCreate(status)"
+        @click="emit('create', status)">
         <component :is="icon" :size="14" :aria-label="status"></component>
         {{ counts?.[status] ?? 0 }}
-      </span>
+      </button>
     </div>
   </div>
 </template>
@@ -83,17 +113,30 @@ watch(() => props.variant.imageUrl, () => {
   align-items: center;
   gap: 4px;
   padding: 6px;
-  border: 2px solid;
   border-radius: 8px;
 }
 .summary.locked {
   opacity: 0.4;
+}
+.media {
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+}
+.media:hover {
+  opacity: 0.8;
 }
 .image,
 .swatch {
   width: 64px;
   height: 64px;
   border-radius: 6px;
+}
+.image.unrevealed,
+.swatch.unrevealed {
+  filter: grayscale(100%) contrast(0) brightness(180%);
 }
 .image {
   object-fit: contain;
@@ -106,12 +149,24 @@ watch(() => props.variant.imageUrl, () => {
 }
 .counts {
   display: flex;
-  gap: 6px;
   font-size: 12px;
 }
 .count {
   display: inline-flex;
   align-items: center;
   gap: 1px;
+  padding: 1px 3px;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.count:hover:not(:disabled) {
+  background-color: rgba(128, 128, 128, 0.2);
+}
+.count:disabled {
+  cursor: default;
 }
 </style>

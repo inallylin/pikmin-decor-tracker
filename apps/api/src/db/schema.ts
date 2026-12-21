@@ -13,7 +13,7 @@ import {
   timestamp,
   uuid
 } from 'drizzle-orm/pg-core'
-import { PIKMIN_STATUSES } from '@pikmin/shared'
+import { PIKMIN_STATUSES, VARIANT_KINDS } from '@pikmin/shared'
 
 // ---------- 主資料（id 由 seed 指定或組成，所有環境一致；顯示文字由前端翻譯）----------
 
@@ -26,19 +26,22 @@ export const pikminColors = pgTable('pikmin_colors', {
 export const categories = pgTable('categories', {
   id: text('id').primaryKey(),
   imageUrl: text('image_url'),
-  /** 一般盆上能否看出 type（公園為 false）；決定 batch 新增可輸入的列 */
+  /** 一般盆上能否看出 type（公園、神社為 false）；決定 batch 新增可輸入的列 */
   potShowsType: boolean('pot_shows_type').notNull().default(true),
   sortOrder: integer('sort_order').notNull()
 })
+
+export const variantKind = pgEnum('variant_kind', VARIANT_KINDS)
 
 export const variants = pgTable('variants', {
   id: text('id').primaryKey(),
   categoryId: text('category_id')
     .notNull()
     .references(() => categories.id),
-  /** 分組 key（例如 'acorn'），不細分時為 'default'；是 variant id 與翻譯 key 的一部分 */
+  /** 分組 key（官方名稱，例如 'acorn'）；是 variant id 與翻譯 key 的一部分 */
   type: text('type').notNull(),
-  rare: boolean('rare').notNull().default(false),
+  /** normal / rare / event，同一個 type 內一致 */
+  kind: variantKind('kind').notNull(),
   colorId: smallint('color_id')
     .notNull()
     .references(() => pikminColors.id),
@@ -102,7 +105,7 @@ export const pikmins = pgTable(
     categoryId: text('category_id')
       .notNull()
       .references(() => categories.id),
-    /** 非 rare type；variant_id 有值時與 variant 一致（由服務層回寫）。type 沒有獨立的表，不設外鍵 */
+    /** normal 或 event type；variant_id 有值時與 variant 一致（由服務層回寫）。type 沒有獨立的表，不設外鍵 */
     type: text('type'),
     /** variant_id 有值時與 variant 的顏色一致（由服務層回寫） */
     colorId: smallint('color_id').references(() => pikminColors.id),
