@@ -114,8 +114,6 @@ export const pikmins = pgTable(
     name: text('name').notNull().default(''),
     location: text('location').notNull().default(''),
     remark: text('remark').notNull().default(''),
-    /** R2 物件 key，上傳流程待設計 */
-    photoKey: text('photo_key'),
     foundAt: timestamp('found_at', { withTimezone: true }).notNull(),
     /** 有值 = 已野放 */
     releasedAt: timestamp('released_at', { withTimezone: true }),

@@ -43,7 +43,6 @@ export const toPikmin = (r: PikminRow): Pikmin => {
     name: r.name,
     location: r.location,
     remark: r.remark,
-    photoKey: r.photoKey,
     foundAt: r.foundAt.toISOString(),
     releasedAt: isoOrNull(r.releasedAt),
     createdAt: r.createdAt.toISOString(),

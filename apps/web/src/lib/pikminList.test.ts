@@ -14,7 +14,6 @@ const pikmin = (o: Partial<Pikmin>): Pikmin => {
     name: '',
     location: '',
     remark: '',
-    photoKey: null,
     foundAt: '2026-01-01T00:00:00Z',
     releasedAt: null,
     createdAt: '2026-01-01T00:00:00Z',

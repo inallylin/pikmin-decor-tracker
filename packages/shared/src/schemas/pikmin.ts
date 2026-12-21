@@ -48,7 +48,6 @@ export const PikminSchema = z.object({
   name: z.string(),
   location: z.string(),
   remark: z.string(),
-  photoKey: z.string().nullable(),
   foundAt: DateTimeSchema,
   releasedAt: DateTimeSchema.nullable(),
   createdAt: DateTimeSchema,

@@ -680,12 +680,7 @@ categories:
 
 ## 規格變更：程式碼待改
 
-pikmin 設計、主資料格式變更、改為完全線上的資料庫、seed、shared、API、token 登入（前後端）、XSS 的 ESLint 規則與 `returnTo` 檢查、主資料改為 wiki 完整內容與 `kind` 已完成。
-
-移除 pikmin 的照片（待改）：
-
-- 資料庫：刪除 `pikmins.photo_key`，`pnpm db:reset`。
-- shared：`Pikmin` 移除 `photoKey`；API 的 `toPikmin`、前端測試的 fixture 一併移除。
+pikmin 設計、主資料格式變更、改為完全線上的資料庫、seed、shared、API、token 登入（前後端）、XSS 的 ESLint 規則與 `returnTo` 檢查、主資料改為 wiki 完整內容與 `kind`、移除 pikmin 的照片已完成。
 
 正式部署時：
 
