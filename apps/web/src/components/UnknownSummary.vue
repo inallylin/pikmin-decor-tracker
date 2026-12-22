@@ -2,8 +2,8 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { isInInventory } from '@pikmin/shared'
-import { STATUS_ICONS } from '@/constants/statusIcons'
-import { statusName } from '@/lib/catalogNames'
+import { getIcon } from '@/constants/statusIcons'
+import { NButton } from 'naive-ui'
 import type { Pikmin } from '@pikmin/shared'
 
 const { t } = useI18n()
@@ -25,64 +25,35 @@ const emit = defineEmits<{
 
 // =================
 //
-// state
-//
-
-/** variant 未知時不可能是 decor，只顯示 pot、sprout */
-const STATUSES = STATUS_ICONS.filter(s => s.status !== 'decor')
-
-// =================
-//
 // computed
 //
 
-const counts = computed(() => {
+/** variant 未知時不可能是 decor，只顯示 pot、sprout */
+const counts = computed((): {
+  pot: number
+  sprout: number
+} => {
   const inventory = props.pikmins.filter(isInInventory)
-  return Object.fromEntries(STATUSES.map(({ status }) => [status, inventory.filter(p => p.status === status).length]))
+  return {
+    pot: inventory.filter(p => p.status === 'pot').length,
+    sprout: inventory.filter(p => p.status === 'sprout').length
+  }
 })
 </script>
 
 <template>
-  <button
+  <n-button
     v-if="pikmins.length"
-    type="button"
-    class="unknown"
     :aria-label="t('summary.unknownList')"
+    quaternary
+    size="tiny"
     @click="emit('open')">
-    {{ t('card.unknown') }}:
-    <span
-      v-for="{ status, icon } in STATUSES"
-      :key="status"
-      class="count"
-      :title="statusName(status)">
-      <component :is="icon" :size="14" :aria-label="statusName(status)"></component>
-      {{ counts[status] }}
+    <component
+      :is="getIcon('ghost')"
+      :size="18"
+    ></component>
+    <span style="margin-left: 4px; font-size: 12px">
+      {{ counts.pot }} / {{ counts.sprout }}
     </span>
-  </button>
+  </n-button>
 </template>
-
-<style scoped>
-.unknown {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 4px;
-  border: none;
-  border-radius: 4px;
-  background: none;
-  color: inherit;
-  font-size: 12px;
-  font-weight: normal;
-  opacity: 0.75;
-  cursor: pointer;
-}
-.unknown:hover {
-  opacity: 1;
-  text-decoration: underline;
-}
-.count {
-  display: inline-flex;
-  align-items: center;
-  gap: 1px;
-}
-</style>

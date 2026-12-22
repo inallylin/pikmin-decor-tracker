@@ -68,12 +68,28 @@ onMounted(load)
 
 <style scoped>
 .list {
-  display: flex;
+  /* display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  justify-content: center;
+  gap: 24px; */
+  columns: 1;
+  column-gap: 24px;
+}
+@media screen and (min-width: 768px)  {
+  .list {
+    columns: 2;
+  }
+}
+@media screen and (min-width: 1400px)  {
+  .list {
+    columns: 3;
+  }
 }
 .list > * {
-  width: 440px
+  width: 100%;
+  display: inline-block;
+  /* max-width: 400px; */
+  margin-bottom: 24px;
 }
 .loading {
   display: flex;

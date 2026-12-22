@@ -1,0 +1,2 @@
+/* 字型：只負責載入，font-family 由 App.vue 的 themeOverrides 設定 */
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap');

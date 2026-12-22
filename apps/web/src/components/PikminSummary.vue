@@ -2,8 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { COLOR_SWATCHES } from '@/constants/colors'
 import { useI18n } from 'vue-i18n'
-import { STATUS_ICONS } from '@/constants/statusIcons'
-import { colorName, statusName } from '@/lib/catalogNames'
+import { getPikminDefaultImage } from '@/constants/statusIcons'
 import type { CategoryVariant, PikminStatus, StatusCounts } from '@pikmin/shared'
 
 const { t } = useI18n()
@@ -48,11 +47,23 @@ const imageFailed = ref(false)
 
 const swatch = computed(() => COLOR_SWATCHES[props.variant.color])
 
-const showImage = computed(() => !!props.variant.imageUrl && !imageFailed.value)
-
 const isCollected = computed(() => (props.counts?.decor ?? 0) > 0)
 
-const canCreate = (status: PikminStatus) => !props.busy && !!props.creatable?.includes(status)
+const countSummary = computed(() => {
+  const countList = [
+    props.counts?.pot ?? 0,
+    props.counts?.sprout ?? 0,
+    props.counts?.decor ?? 0
+  ]
+  if (countList.reduce((a, b) => a + b, 0) <= 0) {
+    return null
+  }
+  return countList.join(' / ')
+})
+
+const imageUrl = computed(() => {
+  return props.variant.imageUrl ?? getPikminDefaultImage(props.variant.color)
+})
 
 // =================
 //
@@ -77,37 +88,18 @@ watch(() => props.variant.imageUrl, () => {
       :aria-label="t('summary.openList', { name })"
       @click="emit('open')">
       <img
-        v-if="showImage"
         :class="{
           image: true,
           unrevealed: !isCollected
         }"
-        :src="variant.imageUrl ?? undefined"
+        :src="imageUrl"
         :alt="name"
         loading="lazy"
         @error="imageFailed = true">
-      <div
-        v-else
-        :class="{
-          swatch: true,
-          unrevealed: !isCollected
-        }"
-        :style="{ backgroundColor: swatch.color, color: swatch.textColor }">
-        {{ colorName(variant.color) }}
-      </div>
+        <div></div>
     </button>
     <div class="counts">
-      <button
-        v-for="{ status, icon } in STATUS_ICONS"
-        :key="status"
-        type="button"
-        class="count"
-        :title="canCreate(status) ? t('summary.createOne', { status: statusName(status) }) : statusName(status)"
-        :disabled="!canCreate(status)"
-        @click="emit('create', status)">
-        <component :is="icon" :size="14" :aria-label="statusName(status)"></component>
-        {{ counts?.[status] ?? 0 }}
-      </button>
+      {{ countSummary }}
     </div>
   </div>
 </template>
@@ -117,9 +109,6 @@ watch(() => props.variant.imageUrl, () => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  padding: 6px;
-  border-radius: 8px;
 }
 .summary.locked {
   opacity: 0.4;
@@ -139,10 +128,11 @@ watch(() => props.variant.imageUrl, () => {
   width: 64px;
   height: 64px;
   border-radius: 6px;
+  transition: .2s;
 }
 .image.unrevealed,
 .swatch.unrevealed {
-  filter: grayscale(100%) contrast(0) brightness(180%);
+  filter: grayscale(100%) contrast(0) brightness(150%);
 }
 .image {
   object-fit: contain;
@@ -165,6 +155,7 @@ watch(() => props.variant.imageUrl, () => {
 .counts {
   display: flex;
   font-size: 12px;
+  min-height: 2em;
 }
 .count {
   display: inline-flex;

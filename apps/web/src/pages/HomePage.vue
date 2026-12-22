@@ -53,7 +53,7 @@ onMounted(() => {
   padding: 8px 16px;
 }
 .content {
-  max-width: 960px;
+  max-width: 1200px;
   margin: 0 auto;
   padding: 16px;
 }

@@ -11,6 +11,7 @@
 | 前端 | Vue 3 + TypeScript，部署於 Cloudflare Pages |
 | UI 元件 | Naive UI（個別 import，不用自動 import 外掛） |
 | Icon | `@tabler/icons-vue`（個別 import，例如 `IconPlant`） |
+| 字型 | Google Fonts 的 Noto Sans TC（`src/styles/fonts.css` 以 `@import` 載入，`main.ts` 引入；`font-family` 由 `App.vue` 的 theme overrides 設定） |
 | 前端狀態 | Pinia |
 | 前端路由 | Vue Router（`/`、`/auth/callback/google`） |
 | 後端 | Hono（TypeScript），部署於 Cloudflare Workers Free |
@@ -467,6 +468,7 @@ CREATE TABLE user_unlocks (
 - variant 格子保留顏色邊框；有 `image_url` 時顯示圖片，下方顯示翻譯後的名稱與統計數量。
 - 沒有圖片或圖片載入失敗時，退回顯示顏色與翻譯後的名稱。
 - 圖片延遲載入（`loading="lazy"`）。
+- 樣式：元件樣式一律 `<style scoped>`；全域的外觀（字型、顏色、圓角等）以 `NConfigProvider` 的 `theme-overrides`（`App.vue` 的 `THEME_OVERRIDES`，分為共用、淺色、深色）設定，元件內以 `useThemeVars()` 取值，不另寫全域 CSS 或自訂色碼。`src/styles/` 只放無法以 theme 處理的全域 CSS（目前只有載入字型的 `fonts.css`）。
 - category 有 `image_url` 時顯示在標題旁。
 - rare、event 的顯示規則見「分組顯示」。
 - 深淺色：三種模式，跟隨系統（`system`，預設）、淺色（`light`）、深色（`dark`）。
@@ -570,6 +572,8 @@ token 由 JS 保存，XSS 即可偷走 refresh token 並在別處長期使用，
   default-src 'self';
   script-src 'self';
   connect-src 'self' <API 網域>;
+  style-src 'self' https://fonts.googleapis.com;
+  font-src https://fonts.gstatic.com;
   img-src 'self' <R2 網域> https://lh3.googleusercontent.com;
   object-src 'none';
   base-uri 'none';

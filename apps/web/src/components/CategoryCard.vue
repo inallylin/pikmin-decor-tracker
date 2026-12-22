@@ -4,7 +4,7 @@ import PikminModal from '@/components/PikminModal.vue'
 import PikminVariants from '@/components/PikminVariants.vue'
 import UnknownSummary from '@/components/UnknownSummary.vue'
 import { computed, ref } from 'vue'
-import { NButton, NCard, NTag, NText } from 'naive-ui'
+import { NButton, NCard, NTag } from 'naive-ui'
 import { IconLock, IconStackPlus } from '@tabler/icons-vue'
 import { useI18n } from 'vue-i18n'
 import { useQuickCreate } from '@/composables/useQuickCreate'
@@ -92,28 +92,31 @@ const openList = (target: ListTarget) => {
 </script>
 
 <template>
-  <NCard size="small" style="border-radius: 16px;">
+  <NCard class="category-card" size="small">
     <template #header>
+      <img
+        v-if="category.imageUrl"
+        class="category-deco"
+        :src="category.imageUrl"
+        loading="lazy">
       <div class="title">
-        <span>{{ categoryName(category.id) }}</span>
-        <UnknownSummary
-          :pikmins="unknownSlotPikmins({ kind: 'category' })"
-          @open="openList({ kind: 'category' })">
-        </UnknownSummary>
-      </div>
-    </template>
-    <template #header-extra>
-      <div class="header-extra">
         <img
           v-if="category.imageUrl"
           class="category-image"
           :src="category.imageUrl"
           :alt="categoryName(category.id)"
           loading="lazy">
+        <span>
+          {{ categoryName(category.id) }}
+        </span>
+      </div>
+    </template>
+    <template #header-extra>
+      <div class="header-extra">
         <NButton
           circle
           quaternary
-          size="small"
+          size="large"
           :aria-label="t('common.add')"
           @click="showBatch = true">
           <template #icon>
@@ -124,30 +127,30 @@ const openList = (target: ListTarget) => {
     </template>
 
     <section v-for="group in groups" :key="group.type" class="group">
-      <div class="group-title">
-        <NText strong>{{ typeName(category.id, group.type) }}</NText>
-        <template v-if="group.kind === 'rare'">
-          <NTag size="small" type="warning">
-            {{ t('card.rare') }}
-            <IconLock
-              v-if="category.locked"
-              :aria-label="t('card.locked')"
-              :size="14"
-              style="vertical-align: text-bottom;"
-            ></IconLock>
-          </NTag>
-        </template>
-        <template v-else>
-          <NTag v-if="group.kind === 'event'" size="small" type="info">{{ t('card.event') }}</NTag>
-          <UnknownSummary
-            :pikmins="unknownSlotPikmins({ kind: 'type', type: group.type })"
-            @open="openList({ kind: 'type', type: group.type })">
-          </UnknownSummary>
-        </template>
+      <div class="group-title" style="color: gray; justify-content: center;">
+        {{ typeName(category.id, group.type) }}
+        <IconLock
+          v-if="group.kind === 'rare' && category.locked"
+          :aria-label="t('card.locked')"
+          :size="14"
+          style="vertical-align: middle; margin-left: .5em"
+        ></IconLock>
+      </div>
+      <div v-if="group.kind !== 'rare'" style="text-align: center;">
+        <NTag
+          v-if="group.kind === 'event'"
+          size="small" type="info">
+          {{ t('card.event') }}
+        </NTag>
+        <UnknownSummary
+          :pikmins="unknownSlotPikmins({ kind: 'type', type: group.type })"
+          @open="openList({ kind: 'type', type: group.type })">
+        </UnknownSummary>
       </div>
       <!-- 未解鎖的 rare 只顯示 type 名稱與鎖定標示 -->
       <PikminVariants
         v-if="group.kind !== 'rare' || !category.locked"
+        class="group-content"
         :category-id="category.id"
         :variants="group.variants"
         :counts-by-variant="countsByVariant"
@@ -174,19 +177,68 @@ const openList = (target: ListTarget) => {
   align-items: center;
   gap: 8px;
 }
+.category-card {
+  border-radius: 16px;
+  overflow: hidden;
+  border: 2px solid white;
+  box-shadow: 0 16px 50px -30px rgba(0, 0, 0, .1), 0 8px 16px -8px rgba(0, 0, 0, .1);
+  overflow: hidden;
+}
+.title {
+  font-size: 18px;
+  font-weight: bold;
+  filter: contrast(75%)
+}
 .category-image {
-  height: 32px;
+  width: 1em;
+  height: 1em;
+  object-fit: contain;
+  vertical-align: text-bottom;
+}
+.category-deco {
+  position: absolute;
+  width: 16em;
+  height: 16em;
+  opacity: .04;
+  right: -1em;
+  top: -1em;
+  transform: rotate(5deg);
+  pointer-events: none;
+  z-index: 0;
 }
 .group + .group {
   margin-top: 12px;
 }
-.title,
-.group-title {
+.title {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 .group-title {
   margin-bottom: 6px;
+  text-align: center;
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+}
+.group-title:before,
+.group-title:after {
+  content: '';
+  display: block;
+  flex: 1 1 1%;
+  height: 2px;
+  background: #eee;
+}
+.group-title:before {
+  margin-right: 1em;
+}
+.group-title:after {
+  margin-left: 1em;
+}
+.group:not(:first-child) {
+  margin-top: 24px
+}
+.group-content {
+  padding: 12px;
 }
 </style>
